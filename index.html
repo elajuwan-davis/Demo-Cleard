@@ -1,0 +1,2018 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cleard — Builder Portal (Demo)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --p-bg:#0B1220; --p-card:#111827; --p-card-2:#1A2436;
+  --p-border:rgba(255,255,255,.07); --p-border-2:rgba(255,255,255,.12);
+  --p-text:#F9FAFB; --p-text-2:#9CA3AF; --p-text-3:#6B7280;
+  --p-success:#22C55E; --p-warning:#F59E0B; --p-danger:#EF4444;
+  --p-info:#3B82F6; --p-accent:#60A5FA; --p-purple:#A78BFA;
+  --p-tint:rgba(255,255,255,.05); --p-tint-2:rgba(255,255,255,.09);
+  --p-row-hover:rgba(255,255,255,.028); --p-topbar:var(--p-bg);
+  --rail-bg:#0A101C; --rail-fg:#F9FAFB;
+  --rail-icon:rgba(249,250,251,.62); --rail-icon-active:#60A5FA;
+  --rail-muted:rgba(249,250,251,.45); --rail-hover:rgba(255,255,255,.05);
+  --rail-item-active-bg:var(--p-tint-2);
+  --sidebar-w:200px; --header-h:48px;
+}
+html.light{
+  --p-bg:#FAFAF8; --p-card:#FFFFFF; --p-card-2:#F2EEE8;
+  --p-border:#E2E8F0; --p-border-2:#CBD5E1;
+  --p-text:#0F1E2E; --p-text-2:#3D5166; --p-text-3:#7890A4;
+  --p-tint:rgba(15,30,46,.05); --p-tint-2:rgba(15,30,46,.08);
+  --p-row-hover:#F2EEE8; --p-topbar:#FFFFFF;
+  --rail-bg:#F4F6F8; --rail-fg:#0F1E2E;
+  --rail-icon:#3D5166; --rail-icon-active:#0F1E2E;
+  --rail-muted:#7890A4; --rail-hover:#E8EDF2;
+  --rail-item-active-bg:#FFFFFF;
+}
+*{box-sizing:border-box;}
+html,body{margin:0;padding:0;}
+body{
+  background:var(--p-bg); color:var(--p-text);
+  font-family:"Inter",ui-sans-serif,system-ui,sans-serif;
+  -webkit-font-smoothing:antialiased;
+  font-size:13px;
+}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:transparent;border-radius:999px;}
+*:hover::-webkit-scrollbar-thumb{background:var(--p-tint-2);}
+.mono{font-family:"JetBrains Mono",ui-monospace,monospace;}
+a{color:inherit;}
+svg{width:14px; height:14px; flex:0 0 auto; display:inline-block; vertical-align:middle;}
+
+/* ---------- layout shell ---------- */
+.aside{
+  position:fixed; inset:0 auto 0 0; z-index:40;
+  width:var(--sidebar-w);
+  background:var(--rail-bg); border-right:1px solid var(--p-border);
+  display:flex; flex-direction:column; transition:width .15s ease;
+}
+.aside.collapsed{width:56px;}
+.logo-row{
+  height:48px; display:flex; align-items:center; gap:10px; padding:0 14px; flex:0 0 auto;
+  cursor:pointer; text-decoration:none;
+}
+.aside.collapsed .logo-row{justify-content:center; padding:0;}
+.logo-mark{
+  width:28px;height:28px;background:#111110;color:#fff;border-radius:6px;
+  display:grid;place-items:center;font-weight:800;font-size:13px;flex:0 0 auto;
+}
+.logo-word{color:var(--rail-fg); font-size:19px; font-weight:800; letter-spacing:-0.03em; white-space:nowrap;}
+.aside.collapsed .logo-word{display:none;}
+
+.nav-scroll{flex:1 1 auto; overflow-y:auto; padding:4px 6px 8px; scrollbar-width:none;}
+.nav-scroll::-webkit-scrollbar{width:0;}
+.nav-item{
+  position:relative; display:flex; align-items:center; gap:10px;
+  height:34px; margin:1px 2px; padding:0 10px; border-radius:8px;
+  font-size:13px; font-weight:400; color:var(--rail-icon);
+  white-space:nowrap; cursor:pointer; transition:background-color .18s,color .18s;
+  text-decoration:none;
+}
+.aside.collapsed .nav-item{justify-content:center; padding:0; margin:1px auto; width:36px;}
+.aside.collapsed .nav-item span.label{display:none;}
+.nav-item svg{flex:0 0 auto; width:17px;height:17px;}
+.nav-item:hover{background:var(--rail-hover); color:var(--rail-fg);}
+.nav-item.active{background:var(--rail-item-active-bg); color:var(--rail-fg); font-weight:600;}
+.nav-item.active::before{
+  content:""; position:absolute; left:-4px; top:6px; bottom:6px; width:2px;
+  border-radius:999px; background:#60A5FA;
+}
+.aside.collapsed .nav-item.active::before{display:none;}
+.nav-item .dot{
+  margin-left:auto; width:6px;height:6px;border-radius:999px;background:var(--p-danger); flex:0 0 auto;
+}
+.aside.collapsed .nav-item .dot{position:absolute; top:5px; right:5px; margin-left:0;}
+
+.rail-foot{border-top:1px solid var(--p-border); padding:8px; flex:0 0 auto;}
+.rail-who{display:flex; align-items:center; gap:10px; min-width:0;}
+.rail-avatar{
+  width:32px;height:32px;border-radius:8px;background:#1F2937;color:#fff;
+  display:grid;place-items:center;font-size:11px;font-weight:700; flex:0 0 auto;
+}
+.rail-who-text{min-width:0; line-height:1.2;}
+.rail-who-text .nm{font-size:13px;font-weight:600; color:var(--rail-fg); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.rail-who-text .rl{font-size:11px; color:var(--rail-muted); white-space:nowrap;}
+.aside.collapsed .rail-who-text, .aside.collapsed .rail-signout{display:none;}
+.aside.collapsed .rail-who{justify-content:center;}
+.rail-signout{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:var(--rail-icon);cursor:pointer;flex:0 0 auto; margin-left:auto; background:transparent; border:0;}
+.rail-signout:hover{background:var(--rail-hover);}
+.collapse-btn{
+  margin-top:8px; width:100%; height:32px; display:flex; align-items:center; gap:8px;
+  padding:0 8px; border-radius:8px; color:var(--rail-icon); font-size:12px; background:transparent; border:0; cursor:pointer;
+}
+.collapse-btn:hover{background:var(--rail-hover);}
+.aside.collapsed .collapse-btn{justify-content:center;}
+.aside.collapsed .collapse-btn span{display:none;}
+
+.main-wrap{margin-left:var(--sidebar-w); transition:margin-left .15s ease; min-height:100vh;}
+.main-wrap.collapsed{margin-left:56px;}
+
+.topbar{
+  position:sticky; top:0; z-index:30; height:48px; background:var(--p-topbar);
+  border-bottom:1px solid var(--p-border); display:flex; align-items:center; gap:10px;
+  padding:0 18px;
+}
+.crumb{display:flex; align-items:center; gap:6px; font-size:12px; color:var(--p-text-2); min-width:0; overflow:hidden;}
+.crumb b{color:var(--p-text); font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:160px;}
+.crumb svg{flex:0 0 auto;}
+.spacer{margin-left:auto;}
+.topbar-actions{display:flex; align-items:center; gap:4px;}
+.icon-btn{
+  width:32px;height:32px;border-radius:8px;display:grid;place-items:center;
+  background:transparent;border:1px solid transparent;color:var(--p-text-2);cursor:pointer;
+}
+.icon-btn:hover{background:var(--p-tint); color:var(--p-text);}
+.icon-btn svg{width:16px;height:16px;}
+.avatar-btn{
+  display:flex; align-items:center; gap:6px; height:32px; padding:0 4px 0 2px;
+  border-radius:8px; background:transparent; border:0; cursor:pointer; color:var(--p-text);
+}
+.avatar-btn:hover{background:var(--p-tint);}
+.avatar-chip{width:26px;height:26px;border-radius:7px;background:#1F2937;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;}
+
+.dropdown{position:relative;}
+.dropdown-menu{
+  position:absolute; right:0; top:38px; min-width:220px; background:var(--p-card);
+  border:1px solid var(--p-border); border-radius:10px; padding:6px; box-shadow:0 16px 40px rgba(0,0,0,.35);
+  display:none; z-index:50;
+}
+.dropdown.open .dropdown-menu{display:block;}
+.dropdown-menu .dm-label{padding:8px 10px 4px; font-size:12px; color:var(--p-text);}
+.dropdown-menu .dm-label .sub{font-size:11px; color:var(--p-text-2); margin-top:2px;}
+.dropdown-menu hr{border:0; border-top:1px solid var(--p-border); margin:6px 2px;}
+.dropdown-menu a, .dropdown-menu button.dm-item{
+  display:flex; align-items:center; gap:8px; width:100%; text-align:left; padding:8px 10px; border-radius:8px;
+  font-size:13px; color:var(--p-text); text-decoration:none; background:transparent; border:0; cursor:pointer;
+}
+.dropdown-menu a:hover, .dropdown-menu button.dm-item:hover{background:var(--p-tint);}
+
+/* ---------- section tabs (secondary nav row) ---------- */
+.tabs-bar{
+  background:var(--p-bg); border-bottom:1px solid var(--p-border);
+  display:flex; align-items:center; gap:2px; padding:0 24px; overflow-x:auto;
+}
+.tabs-bar a{
+  display:inline-flex; align-items:center; gap:6px; padding:11px 4px; margin-right:22px;
+  font-size:12.5px; color:var(--p-text-2); border-bottom:2px solid transparent; white-space:nowrap;
+  text-decoration:none; cursor:pointer;
+}
+.tabs-bar a:hover{color:var(--p-text);}
+.tabs-bar a.active{color:var(--p-text); font-weight:600; border-bottom-color:var(--p-info);}
+.tabs-bar a .beta{font-size:9px; text-transform:uppercase; letter-spacing:.06em; background:rgba(167,139,250,.15); color:#C4B5FD; padding:1px 5px; border-radius:4px; font-weight:700;}
+
+/* ---------- page shell ---------- */
+.page-header{border-bottom:1px solid var(--p-border); background:var(--p-bg);}
+.page-header-in{max-width:1600px; margin:0 auto; padding:10px 24px 10px; display:flex; flex-wrap:wrap; align-items:center; gap:12px;}
+.ph-title-block{flex:1 1 auto; min-width:0;}
+.ph-crumbs{display:flex; align-items:center; gap:4px; font-size:11px; color:var(--p-text-2); margin-bottom:1px;}
+.ph-crumbs svg{width:11px;height:11px; opacity:.4;}
+.ph-title-row{display:flex; align-items:center; gap:10px; min-width:0; flex-wrap:wrap;}
+.ph-title{font-size:18px; font-weight:600; letter-spacing:-0.02em; margin:0; white-space:nowrap;}
+.ph-meta{font-size:12px; color:var(--p-text-2); white-space:nowrap;}
+.ph-actions{display:flex; align-items:center; gap:8px; flex:0 0 auto;}
+.page-toolbar{max-width:1600px; margin:0 auto; padding:0 24px 10px; display:flex; align-items:center; gap:8px; flex-wrap:wrap;}
+.page-body{max-width:1600px; margin:0 auto; padding:16px 24px 48px;}
+
+/* ---------- primitives ---------- */
+.p-surface{background:var(--p-card); border:1px solid var(--p-border); border-radius:10px;}
+.p-plate{background:var(--p-card); border-radius:10px;}
+.section-head{display:flex; align-items:center; justify-content:space-between; gap:10px; padding:10px 14px; flex-wrap:wrap;}
+.section-head h2{font-size:12.5px; font-weight:600; letter-spacing:-.01em; margin:0;}
+.section-head .meta{font-size:11.5px; color:var(--p-text-2); margin-left:8px;}
+
+.stat-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:10px; margin-bottom:12px;}
+@media(min-width:1024px){.stat-grid{grid-template-columns:repeat(4,1fr);}}
+.stat-tile{background:var(--p-card); border-radius:10px; padding:10px 12px; transition:background .15s;}
+.stat-tile:hover{background:var(--p-card-2);}
+.stat-tile .row{display:flex; align-items:center; gap:8px; margin-bottom:6px;}
+.stat-tile .ico{width:20px;height:20px;border-radius:6px; display:grid; place-items:center;}
+.stat-tile .lbl{font-size:11px; font-weight:500; text-transform:uppercase; letter-spacing:.06em; color:var(--p-text-2);}
+.stat-tile .val{font-size:20px; font-weight:700; letter-spacing:-.03em; line-height:1;}
+.stat-tile .ctx{font-size:11.5px; color:var(--p-text-2); margin-top:5px;}
+.tone-info .ico{background:rgba(59,130,246,.14); color:#7DB3FB;}
+.tone-info .val{color:#7DB3FB;}
+.tone-success .ico{background:rgba(34,197,94,.14); color:#4ADE80;}
+.tone-success .val{color:#4ADE80;}
+.tone-warning .ico{background:rgba(245,158,11,.14); color:#FBBF24;}
+.tone-warning .val{color:#FBBF24;}
+.tone-purple .ico{background:rgba(167,139,250,.14); color:#C4B5FD;}
+.tone-purple .val{color:#C4B5FD;}
+.tone-danger .ico{background:rgba(239,68,68,.14); color:#F87171;}
+.tone-danger .val{color:#F87171;}
+
+.grid-main{display:grid; grid-template-columns:1fr; gap:12px;}
+@media(min-width:1200px){.grid-main{grid-template-columns:minmax(0,1fr) 320px;}}
+
+table.p-table{width:100%; border-collapse:separate; border-spacing:0; font-size:12.5px;}
+table.p-table thead th{
+  position:sticky; top:0; background:var(--p-card); color:var(--p-text-3);
+  font-size:10.5px; font-weight:500; letter-spacing:.07em; text-transform:uppercase;
+  text-align:left; height:30px; padding:0 12px; border-bottom:1px solid var(--p-border); white-space:nowrap; cursor:default;
+}
+table.p-table thead th.sortable{cursor:pointer;}
+table.p-table thead th.sortable:hover{color:var(--p-text);}
+table.p-table tbody td{height:38px; padding:6px 12px; border-bottom:1px solid var(--p-border); vertical-align:middle;}
+table.p-table tbody tr{transition:background-color .14s;}
+table.p-table tbody tr:hover{background:var(--p-row-hover);}
+table.p-table tbody tr.clickable{cursor:pointer;}
+table.p-table tbody tr:last-child td{border-bottom:0;}
+table.p-table tbody tr.expand-row td{background:var(--p-card-2);}
+.tbl-wrap{overflow-x:auto;}
+.tname{font-weight:500;}
+.taddr{font-size:12px; color:var(--p-text-2); margin-top:1px;}
+
+.chip{
+  display:inline-flex; align-items:center; gap:5px; height:20px; padding:0 8px;
+  border-radius:5px; font-size:10.5px; font-weight:500; letter-spacing:.01em; white-space:nowrap; border:0;
+}
+.chip-success{color:#4ADE80; background:rgba(34,197,94,.13);}
+.chip-info{color:#7DB3FB; background:rgba(59,130,246,.13);}
+.chip-warning{color:#FBBF24; background:rgba(245,158,11,.13);}
+.chip-danger{color:#F87171; background:rgba(239,68,68,.13);}
+.chip-purple{color:#C4B5FD; background:rgba(167,139,250,.13);}
+.chip-neutral{color:var(--p-text-2); background:var(--p-tint);}
+.chip-dark{color:#F9FAFB; background:#1F2937;}
+.dot-inline{width:6px;height:6px;border-radius:999px; background:currentColor; flex:0 0 auto;}
+
+.p-btn{
+  display:inline-flex; align-items:center; justify-content:center; gap:6px; height:32px; padding:0 12px;
+  border-radius:8px; font-size:12.5px; font-weight:500; white-space:nowrap; cursor:pointer;
+  transition:background-color .14s,border-color .14s,color .14s; border:1px solid transparent; text-decoration:none;
+}
+.p-btn svg{width:14px;height:14px;}
+.p-btn-primary{background:var(--p-info); color:#fff;}
+.p-btn-primary:hover{background:#2F73DB;}
+.p-btn-ghost{background:transparent; color:var(--p-text-2); border-color:var(--p-border);}
+.p-btn-ghost:hover{color:var(--p-text); background:var(--p-tint); border-color:var(--p-border-2);}
+.p-btn-quiet{background:transparent; color:var(--p-text-2); border-color:transparent;}
+.p-btn-quiet:hover{color:var(--p-text); background:var(--p-tint);}
+.p-btn-sm{height:27px; padding:0 9px; font-size:12px;}
+.p-btn:disabled{opacity:.45; cursor:not-allowed;}
+
+.seg{display:inline-flex; align-items:center; gap:2px; background:var(--p-card-2); border-radius:9px; padding:3px;}
+.seg button{
+  border:0; background:transparent; color:var(--p-text-2); font-size:12px; padding:5px 10px; border-radius:6px; cursor:pointer;
+}
+.seg button.active{background:var(--p-card); color:var(--p-text); font-weight:600;}
+
+.pipeline{display:flex; gap:6px; overflow-x:auto; padding-bottom:2px; margin-bottom:12px;}
+.pipe-stage{
+  flex:0 0 auto; display:flex; align-items:center; gap:8px; padding:8px 14px; border-radius:10px;
+  background:var(--p-card); cursor:pointer; border:1px solid transparent; white-space:nowrap;
+}
+.pipe-stage:hover{background:var(--p-card-2);}
+.pipe-stage.active{border-color:var(--p-info); background:rgba(59,130,246,.10);}
+.pipe-stage .n{font-size:15px; font-weight:700;}
+.pipe-stage .l{font-size:11px; color:var(--p-text-2);}
+
+.search-wrap{position:relative; flex:1 1 260px; max-width:320px;}
+.search-wrap svg{position:absolute; left:9px; top:50%; transform:translateY(-50%); width:14px;height:14px; color:var(--p-text-3);}
+.search-wrap input{width:100%; height:32px; border-radius:8px; border:1px solid var(--p-border); background:var(--p-card-2); color:var(--p-text); padding:0 10px 0 30px; font-size:12.5px;}
+.search-wrap input::placeholder{color:var(--p-text-3);}
+.search-wrap input:focus{outline:1px solid var(--p-info);}
+
+.p-inset{background:var(--p-card-2); border-radius:8px; padding:12px;}
+.snap-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:8px;}
+@media(min-width:768px){.snap-grid{grid-template-columns:repeat(4,1fr);}}
+.snap-grid .val{font-size:18px; font-weight:700;}
+.snap-grid .lbl{font-size:12px; margin-top:5px;}
+.snap-grid .ctx{font-size:11px; color:var(--p-text-2);}
+
+.qa-item{
+  display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:10px; cursor:pointer; text-decoration:none; color:var(--p-text);
+}
+.qa-item:hover{background:var(--p-tint);}
+.qa-ico{width:24px;height:24px; border-radius:7px; background:var(--p-tint); display:grid; place-items:center; color:var(--p-text-2); flex:0 0 auto;}
+.qa-ico svg{width:14px;height:14px;}
+.qa-item span.lbl{flex:1; min-width:0;}
+
+.activity-item{display:flex; align-items:flex-start; gap:10px; padding:8px 0;}
+.activity-item .b{width:6px;height:6px;border-radius:999px; background:#1D4ED8; margin-top:6px; flex:0 0 auto;}
+.activity-item .txt{flex:1; min-width:0;}
+.activity-item .ti{font-size:13px; font-weight:500;}
+.activity-item .de{font-size:12px; color:var(--p-text-2);}
+.activity-item .at{font-size:11px; color:var(--p-text-2); white-space:nowrap;}
+
+.banner{
+  display:flex; align-items:center; gap:12px; padding:12px 14px; border-radius:12px; border:1px solid; margin-bottom:12px; flex-wrap:wrap;
+}
+.banner .bic{width:32px;height:32px;border-radius:8px; display:grid; place-items:center; flex:0 0 auto;}
+.banner .bt{font-size:13px; font-weight:500;}
+.banner .bb{font-size:12px; color:var(--p-text-2); margin-top:2px;}
+
+.donut-wrap{display:flex; align-items:center; gap:16px; padding:4px 4px 12px;}
+.donut{position:relative; width:130px; height:130px; flex:0 0 auto;}
+.donut .center{position:absolute; inset:0; display:grid; place-items:center; text-align:center;}
+.donut .center .n{font-size:20px; font-weight:700; line-height:1;}
+.donut .center .l{font-size:11px; color:var(--p-text-2); margin-top:2px;}
+.legend{flex:1; min-width:0; display:flex; flex-direction:column; gap:8px;}
+.legend li{display:flex; align-items:center; gap:8px; font-size:12px; list-style:none;}
+.legend .sw{width:8px;height:8px;border-radius:999px; flex:0 0 auto;}
+.legend .nm{flex:1; min-width:0; color:var(--p-text-2);}
+
+.kv-grid{display:grid; grid-template-columns:repeat(2,1fr); gap:14px;}
+@media(min-width:768px){.kv-grid{grid-template-columns:repeat(4,1fr);}}
+.kv .l{font-size:10.5px; text-transform:uppercase; letter-spacing:.07em; color:var(--p-text-3); display:flex; align-items:center; gap:5px;}
+.kv .l svg{width:11px;height:11px;}
+.kv .v{font-size:13px; margin-top:3px;}
+
+.tabs-row{display:flex; gap:4px; border-bottom:1px solid var(--p-border); margin-bottom:14px; overflow-x:auto;}
+.tabs-row button{
+  background:transparent; border:0; color:var(--p-text-2); font-size:12.5px; padding:9px 4px; margin-right:16px;
+  border-bottom:2px solid transparent; cursor:pointer; white-space:nowrap;
+}
+.tabs-row button.active{color:var(--p-text); font-weight:600; border-bottom-color:var(--p-info);}
+
+.timeline{display:flex; flex-direction:column;}
+.tl-item{display:flex; gap:12px; position:relative; padding-bottom:18px;}
+.tl-item:last-child{padding-bottom:0;}
+.tl-item .rail{width:16px; display:flex; flex-direction:column; align-items:center; flex:0 0 auto;}
+.tl-item .rail .d{width:8px;height:8px;border-radius:999px; background:var(--p-info); margin-top:4px;}
+.tl-item .rail .line{flex:1; width:1px; background:var(--p-border); margin-top:4px;}
+.tl-item:last-child .rail .line{display:none;}
+.tl-item .body{flex:1; min-width:0;}
+.tl-item .ti{font-size:13px; font-weight:500;}
+.tl-item .de{font-size:12px; color:var(--p-text-2); margin-top:1px;}
+.tl-item .at{font-size:11px; color:var(--p-text-3); margin-top:2px;}
+
+.doc-row{display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--p-border); flex-wrap:wrap;}
+.doc-row:last-child{border-bottom:0;}
+.doc-ico{width:30px;height:30px;border-radius:8px; background:var(--p-tint); display:grid; place-items:center; color:var(--p-text-2); flex:0 0 auto;}
+.doc-name{font-size:13px; font-weight:500;}
+.doc-meta{font-size:11.5px; color:var(--p-text-2);}
+
+.empty{display:flex; flex-direction:column; align-items:center; justify-content:center; padding:48px 16px; text-align:center; color:var(--p-text-2);}
+.empty .ic{width:36px;height:36px; margin-bottom:10px; color:var(--p-text-3);}
+.empty .t{font-size:13px; font-weight:500; color:var(--p-text);}
+.empty .d{font-size:12px; margin-top:4px; max-width:36ch;}
+
+.view{display:none;}
+.view.active{display:block;}
+
+.msg-layout{display:grid; grid-template-columns:280px 1fr; gap:0; border:1px solid var(--p-border); border-radius:12px; overflow:hidden; min-height:560px;}
+.msg-list{border-right:1px solid var(--p-border); overflow-y:auto;}
+.msg-thread{display:flex; align-items:flex-start; gap:10px; padding:12px 14px; border-bottom:1px solid var(--p-border); cursor:pointer;}
+.msg-thread:hover{background:var(--p-tint);}
+.msg-thread.active{background:var(--p-tint-2);}
+.msg-thread .av{width:30px;height:30px;border-radius:8px;background:#1F2937;color:#fff;display:grid;place-items:center;font-size:11px;font-weight:700; flex:0 0 auto;}
+.msg-thread .tt{font-size:13px; font-weight:500;}
+.msg-thread .sub{font-size:12px; color:var(--p-text-2); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.msg-thread .tm{font-size:10.5px; color:var(--p-text-3); margin-left:auto; flex:0 0 auto;}
+.msg-panel{display:flex; flex-direction:column; min-height:0;}
+.msg-panel-head{padding:14px 18px; border-bottom:1px solid var(--p-border); font-size:14px; font-weight:600;}
+.msg-panel-body{flex:1; padding:18px; overflow-y:auto; display:flex; flex-direction:column; gap:14px;}
+.bubble{max-width:70%; padding:10px 13px; border-radius:12px; font-size:13px; line-height:1.45;}
+.bubble.them{background:var(--p-card-2); align-self:flex-start;}
+.bubble.us{background:rgba(59,130,246,.16); align-self:flex-end;}
+.bubble .tm2{font-size:10.5px; color:var(--p-text-3); margin-top:5px;}
+.msg-panel-foot{padding:12px 16px; border-top:1px solid var(--p-border); display:flex; gap:8px;}
+.msg-panel-foot input{flex:1; height:36px; border-radius:10px; border:1px solid var(--p-border); background:var(--p-card-2); color:var(--p-text); padding:0 12px; font-size:13px;}
+
+.toast{
+  position:fixed; bottom:20px; right:20px; background:var(--p-card); border:1px solid var(--p-border-2);
+  border-radius:10px; padding:10px 16px; font-size:12.5px; box-shadow:0 12px 30px rgba(0,0,0,.35);
+  z-index:100; display:flex; align-items:center; gap:8px; opacity:0; transform:translateY(8px); transition:opacity .2s, transform .2s;
+  pointer-events:none; max-width:340px;
+}
+.toast.show{opacity:1; transform:translateY(0);}
+
+.backdrop{position:fixed; inset:0; background:rgba(0,0,0,.5); z-index:59; display:none;}
+.backdrop.show{display:block;}
+@media(max-width:1023px){
+  .aside{transform:translateX(-100%); transition:transform .2s ease;}
+  .aside.mobile-open{transform:translateX(0);}
+  .main-wrap, .main-wrap.collapsed{margin-left:0;}
+  .hamburger{display:flex !important;}
+}
+.hamburger{display:none; width:32px;height:32px;border-radius:8px; align-items:center; justify-content:center; background:transparent; border:0; color:var(--p-text); cursor:pointer; flex:0 0 auto;}
+
+/* ---------- wizard ---------- */
+.wizard-shell{max-width:920px; margin:0 auto;}
+.stepper{display:flex; align-items:center; gap:10px; margin-bottom:20px;}
+.step-node{display:flex; align-items:center; gap:8px;}
+.step-num{width:24px;height:24px;border-radius:999px; display:grid; place-items:center; font-size:11px; font-weight:700; background:var(--p-card-2); color:var(--p-text-2);}
+.step-node.active .step-num, .step-node.done .step-num{background:var(--p-info); color:#fff;}
+.step-label{font-size:11px; text-transform:uppercase; letter-spacing:.08em; color:var(--p-text-2);}
+.step-node.active .step-label{color:var(--p-text); font-weight:600;}
+.step-line{flex:1; height:1px; background:var(--p-border); max-width:60px;}
+
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:11.5px; font-weight:500; color:var(--p-text-2); margin-bottom:5px;}
+.field .hint{font-size:11px; color:var(--p-text-3); margin-top:4px;}
+.field input, .field select, .field textarea{
+  width:100%; height:36px; border-radius:8px; border:1px solid var(--p-border); background:var(--p-card-2);
+  color:var(--p-text); padding:0 11px; font-size:13px; font-family:inherit;
+}
+.field textarea{height:auto; padding:9px 11px; resize:vertical; line-height:1.5;}
+.field input::placeholder, .field textarea::placeholder{color:var(--p-text-3);}
+.field-row{display:grid; grid-template-columns:1fr; gap:14px;}
+@media(min-width:700px){.field-row.two{grid-template-columns:1fr 1fr;}}
+.yn-btn{display:inline-flex; gap:6px;}
+.yn-btn button{height:32px; padding:0 16px; border-radius:8px; border:1px solid var(--p-border); background:transparent; color:var(--p-text-2); font-size:12.5px; cursor:pointer;}
+.yn-btn button.active{background:var(--p-info); color:#fff; border-color:var(--p-info);}
+
+.dispatch-card{border:1px solid var(--p-border-2); border-radius:12px; overflow:hidden; margin:16px 0;}
+.dispatch-head{background:#111110; color:#fff; padding:10px 16px; display:flex; align-items:center; gap:8px; font-size:11px; text-transform:uppercase; letter-spacing:.12em;}
+.dispatch-head svg{width:14px;height:14px;}
+.dispatch-head .sub{opacity:.55; font-size:10px; letter-spacing:.1em;}
+.dispatch-summary{background:rgba(59,130,246,.10); border-bottom:1px solid var(--p-border); padding:10px 16px; font-size:12.5px; display:flex; gap:8px; align-items:flex-start; color:var(--p-text);}
+.dispatch-summary svg{width:14px;height:14px; margin-top:1px; flex:0 0 auto; color:#7DB3FB;}
+.dispatch-grid{display:grid; grid-template-columns:1fr; background:var(--p-card);}
+@media(min-width:700px){.dispatch-grid{grid-template-columns:repeat(4,1fr);}}
+.dispatch-cell{padding:12px 16px; border-top:1px solid var(--p-border);}
+@media(min-width:700px){.dispatch-cell{border-top:0; border-left:1px solid var(--p-border);} .dispatch-cell:first-child{border-left:0;}}
+.dispatch-cell .l{display:flex; align-items:center; gap:6px; font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--p-text-3); margin-bottom:5px;}
+.dispatch-cell .l svg{width:12px;height:12px;}
+.dispatch-cell .v{font-size:13.5px; font-weight:600;}
+.dispatch-cell .v2{font-size:11.5px; color:var(--p-text-2); margin-top:2px;}
+.tag-warn{display:inline-flex; margin-top:4px; font-size:9px; text-transform:uppercase; letter-spacing:.1em; background:rgba(245,158,11,.16); color:#FBBF24; padding:2px 6px; border-radius:4px; font-weight:700;}
+.tag-danger{display:inline-flex; margin-top:4px; font-size:9px; text-transform:uppercase; letter-spacing:.1em; background:rgba(239,68,68,.16); color:#F87171; padding:2px 6px; border-radius:4px; font-weight:700;}
+.dispatch-history{border-top:1px solid var(--p-border); padding:10px 16px;}
+.dispatch-history .hh{display:flex; align-items:center; gap:6px; font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--p-text-3); margin-bottom:8px;}
+.dispatch-history .hh svg{width:12px;height:12px;}
+.dh-row{display:flex; gap:10px; padding:6px 0; font-size:11.5px; border-top:1px solid var(--p-border);}
+.dh-row:first-child{border-top:0;}
+.dh-row .a{color:var(--p-text-2);}
+.dh-row .b{flex:1; min-width:0;}
+.dh-row .c{color:var(--p-text-3);}
+
+.scope-grid{display:flex; flex-wrap:wrap; gap:8px;}
+.scope-chip{
+  padding:8px 14px; border-radius:10px; border:1px solid var(--p-border); background:var(--p-card-2);
+  font-size:12.5px; cursor:pointer; color:var(--p-text-2); user-select:none;
+}
+.scope-chip.sel{background:rgba(59,130,246,.16); border-color:var(--p-info); color:#7DB3FB; font-weight:600;}
+
+.sub-row{border:1px solid var(--p-border); border-radius:10px; padding:14px; margin-top:10px;}
+.sub-row-head{display:flex; align-items:center; justify-content:between; gap:8px; margin-bottom:10px;}
+.sub-row-head .tt{font-size:13px; font-weight:600; flex:1;}
+.sub-row-head .opt{font-size:10.5px; color:var(--p-text-3); text-transform:uppercase; letter-spacing:.06em;}
+
+.fee-box{border:1px solid var(--p-border-2); border-radius:10px; padding:14px 16px; background:rgba(59,130,246,.06); margin-top:8px;}
+.fee-box .amt{font-size:22px; font-weight:700; margin-top:2px;}
+.fee-box .amt small{font-size:11px; font-weight:500; color:var(--p-text-2); text-transform:uppercase; letter-spacing:.06em;}
+
+.wizard-actions{display:flex; justify-content:space-between; align-items:center; margin-top:24px; padding-top:16px; border-top:1px solid var(--p-border);}
+
+/* ---------- compliance / bid review specific ---------- */
+.needs-row{display:flex; align-items:center; gap:10px; padding:10px 14px; border-bottom:1px solid var(--p-border);}
+.needs-row:last-child{border-bottom:0;}
+.trophy-row{display:flex; align-items:center; gap:12px; padding:12px 16px; border-bottom:1px solid var(--p-border);}
+.trophy-row:last-child{border-bottom:0;}
+.trophy-ico{width:32px;height:32px;border-radius:8px; background:rgba(245,158,11,.14); color:#FBBF24; display:grid; place-items:center; flex:0 0 auto;}
+.bid-table td.win{color:#4ADE80; font-weight:600;}
+</style>
+</head>
+<body class="dark">
+<div class="backdrop" id="backdrop" onclick="closeMobileNav()"></div>
+
+<!-- ============ SIDEBAR ============ -->
+<aside class="aside" id="sidebar">
+  <a class="logo-row" href="#" onclick="go('dashboard');return false;">
+    <span class="logo-mark">C</span>
+    <span class="logo-word">Cleard</span>
+  </a>
+  <nav class="nav-scroll" id="navScroll"></nav>
+  <div class="rail-foot">
+    <div class="rail-who">
+      <div class="rail-avatar">MR</div>
+      <div class="rail-who-text">
+        <div class="nm">Marcus Reyes</div>
+        <div class="rl">Account Owner</div>
+      </div>
+      <button class="rail-signout" title="Sign out" onclick="toast('Signed out (demo)')"></button>
+    </div>
+    <button class="collapse-btn" onclick="toggleCollapse()" id="collapseBtn"></button>
+  </div>
+</aside>
+
+<!-- ============ MAIN ============ -->
+<div class="main-wrap" id="mainWrap">
+  <header class="topbar">
+    <button class="hamburger" onclick="openMobileNav()"></button>
+    <div class="crumb">
+      <span>Workspace</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 6l6 6-6 6"/></svg>
+      <b id="tenantName">Cornerstone Custom Homes</b>
+    </div>
+    <div class="spacer"></div>
+    <div class="topbar-actions">
+      <button class="icon-btn" title="Toggle theme" onclick="toggleTheme()" id="themeBtn"></button>
+      <button class="icon-btn" title="Notifications" onclick="toast('3 unread notifications')" style="position:relative;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M18 8a6 6 0 10-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg>
+        <span style="position:absolute; top:5px; right:6px; width:6px;height:6px;border-radius:999px;background:var(--p-danger);"></span>
+      </button>
+      <div class="dropdown" id="userDropdown">
+        <button class="avatar-btn" onclick="toggleDropdown(event)">
+          <span class="avatar-chip">MR</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" style="width:12px;height:12px;opacity:.6;"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
+        <div class="dropdown-menu">
+          <div class="dm-label">Marcus Reyes<div class="sub">Account Owner</div><div class="sub">marcus@cornerstonebuilders.com</div></div>
+          <hr>
+          <a href="#" onclick="go('settings','profile');return false;">Profile &amp; Notifications</a>
+          <a href="#" onclick="go('settings','company');return false;">Company Profile</a>
+          <hr>
+          <button class="dm-item" onclick="toast('Signed out (demo)')">Sign out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div id="tabsBarRoot"></div>
+  <main id="viewsRoot"></main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* ================= ICONS (inline, lucide-style) ================= */
+const I = {
+  dashboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="12" width="8" height="9" rx="1.5"/><rect x="3" y="14" width="8" height="7" rx="1.5"/></svg>',
+  file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>',
+  calendar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>',
+  scale:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3v18M5 7l-3 6a3 3 0 006 0zM19 7l-3 6a3 3 0 006 0zM5 7h6M13 7h6"/></svg>',
+  users:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="9" cy="8" r="3.2"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/><circle cx="17.5" cy="9" r="2.6"/><path d="M15.5 14.2c2.6.4 4.5 2.3 4.5 5.8"/></svg>',
+  folder:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 7a2 2 0 012-2h4l2 2.5h8A2 2 0 0121 9.5V17a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>',
+  dollar:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 2v20M17 6.5c0-1.9-2-3-5-3s-5 1.4-5 3.4S9 9.5 12 10s5 1.4 5 3.6-2.2 3.4-5 3.4-5-1.1-5-3"/></svg>',
+  message:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 12a8 8 0 10-3.5 6.6L21 20l-1-3.6A7.9 7.9 0 0021 12z"/></svg>',
+  book:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 5.5A2.5 2.5 0 016.5 3H20v15H6.5A2.5 2.5 0 004 20.5z"/><path d="M4 20.5V5.5"/></svg>',
+  bookmark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 3h12v18l-6-4-6 4z"/></svg>',
+  settings:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>',
+  building:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="4" y="3" width="16" height="18" rx="1"/><path d="M9 8h1M14 8h1M9 12h1M14 12h1M9 16h1M14 16h1"/></svg>',
+  chevronR:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 6l6 6-6 6"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>',
+  arrowUp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M7 17L17 7M9 7h8v8"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3l7 3v6c0 5-3.5 7.5-7 9-3.5-1.5-7-4-7-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  refresh:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 12a9 9 0 10-2.6 6.4M21 12V6m0 6h-6"/></svg>',
+  alert:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3L2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>',
+  clipboard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="6" y="4" width="12" height="17" rx="1.5"/><path d="M9 4V2.6A.6.6 0 019.6 2h4.8a.6.6 0 01.6.6V4"/><path d="M9 11h6M9 15h6"/></svg>',
+  send:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M21 3L3 10.5l7 2.5 2.5 7z"/></svg>',
+  activity:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 12h4l2 7 6-14 2 7h4"/></svg>',
+  moon:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z"/></svg>',
+  sun:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M2 12h2M20 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>',
+  logout:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4M16 17l5-5-5-5M21 12H9"/></svg>',
+  chevronLeft:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M15 6l-6 6 6 6"/></svg>',
+  chevronDown:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 9l6 6 6-6"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M4 6h16M4 12h16M4 18h16"/></svg>',
+  plane:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 12l20-9-8 9-3 8-2-6-6-2z"/></svg>',
+  mapPin:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 22s7-6.5 7-12a7 7 0 10-14 0c0 5.5 7 12 7 12z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+  wind:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 8h11.5a2.5 2.5 0 100-5"/><path d="M3 16h15.5a2.5 2.5 0 110 5"/><path d="M3 12h8a2 2 0 100-4"/></svg>',
+  waves:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M2 8c1.5 1.5 3.5 1.5 5 0s3.5-1.5 5 0 3.5 1.5 5 0 3.5-1.5 5 0M2 14c1.5 1.5 3.5 1.5 5 0s3.5-1.5 5 0 3.5 1.5 5 0 3.5-1.5 5 0M2 20c1.5 1.5 3.5 1.5 5 0s3.5-1.5 5 0 3.5 1.5 5 0 3.5-1.5 5 0"/></svg>',
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/></svg>',
+  history:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M3 12a9 9 0 1 0 3-6.7M3 4v5h5"/><path d="M12 7v5l4 2"/></svg>',
+  sparkles:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  trophy:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 01-10 0z"/><path d="M7 6H4a2 2 0 002 4M17 6h3a2 2 0 01-2 4"/></svg>',
+  award:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><circle cx="12" cy="8" r="5"/><path d="M8.5 13L7 22l5-3 5 3-1.5-9"/></svg>',
+  creditCard:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>',
+  download:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M12 3v13m0 0l-4-4m4 4l4-4M4 21h16"/></svg>',
+  link2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M9 15l6-6"/><path d="M13 6l1-1a3.5 3.5 0 015 5l-1 1M11 18l-1 1a3.5 3.5 0 01-5-5l1-1"/></svg>',
+  externalLink:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M14 4h6v6"/><path d="M20 4L10 14"/><path d="M18 13v6a1 1 0 01-1 1H5a1 1 0 01-1-1V6a1 1 0 011-1h6"/></svg>',
+  check2:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 13l4 4L19 7"/></svg>',
+  gavel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M13 5l6 6M4 20l7-7M2 22l4-4M9 9l6 6M6 6l3-3 6 6-3 3z"/></svg>',
+};
+document.querySelector('.rail-signout').innerHTML = I.logout;
+document.querySelector('.hamburger').innerHTML = I.menu;
+document.getElementById('collapseBtn').innerHTML = I.chevronLeft + '<span>Collapse navigation</span>';
+
+/* ================= NAV + TAB MODEL ================= */
+const NAV = [
+  {key:'dashboard', label:'Dashboard', icon:I.dashboard},
+  {key:'permits', label:'My Permits', icon:I.file},
+  {key:'inspections', label:'Inspections', icon:I.calendar},
+  {key:'lien', label:'Lien Rights', icon:I.scale},
+  {key:'contacts', label:'Contacts', icon:I.users},
+  {key:'documents', label:'Documents', icon:I.folder},
+  {key:'financials', label:'Financials', icon:I.dollar},
+  {key:'messages', label:'Messages', icon:I.message},
+  {key:'calendar', label:'Calendar', icon:I.calendar},
+  {key:'resources', label:'Resources', icon:I.book},
+  {key:'bookmarks', label:'Bookmarks', icon:I.bookmark},
+  {key:'settings', label:'Settings', icon:I.settings},
+];
+// section -> tab group key (sections w/o entry have no secondary tab row)
+const SECTION_GROUP = {permits:'permits', inspections:'permits', lien:'lien', contacts:'contacts', documents:'documents', financials:'financials', messages:'messages', resources:'resources', settings:'settings'};
+const TAB_GROUPS = {
+  permits: [
+    {key:'permits', label:'My Permits'},
+    {key:'guides', label:'Project Guides'},
+    {key:'inspections', label:'Inspections'},
+    {key:'hoa', label:'HOA Submittals'},
+    {key:'bid-review', label:'Bid Review'},
+    {key:'utility-locates', label:'Utility Locates'},
+  ],
+  lien: [
+    {key:'lien-documents', label:'Documents'},
+    {key:'lien-deadlines', label:'Deadlines'},
+    {key:'lien-erecording', label:'E-Recording'},
+    {key:'lien-settings', label:'Settings'},
+  ],
+  contacts: [
+    {key:'subcontractors', label:'Subcontractors'},
+    {key:'inspectors', label:'Inspectors'},
+    {key:'municipalities', label:'Municipalities'},
+    {key:'homeowners', label:'Homeowners'},
+    {key:'compliance', label:'Compliance'},
+    {key:'insurance-coi', label:'Insurance & COI'},
+  ],
+  documents: [
+    {key:'all-documents', label:'All Documents'},
+    {key:'payment-auth', label:'Payment Authorization'},
+    {key:'billing', label:'Billing'},
+    {key:'departments', label:'Departments'},
+    {key:'portal-logins', label:'Portal Logins'},
+    {key:'legal', label:'Legal'},
+    {key:'notary-queue', label:'Notary Queue'},
+  ],
+  financials: [
+    {key:'savings', label:'Savings'},
+    {key:'billing', label:'Billing'},
+    {key:'permit-fees', label:'Permit Fees'},
+    {key:'reports', label:'Reports'},
+  ],
+  messages: [
+    {key:'inbox', label:'Inbox'},
+    {key:'alerts', label:'Victoria Alerts'},
+  ],
+  resources: [
+    {key:'blog', label:'Blog'},
+    {key:'feature-requests', label:'Feature Requests'},
+    {key:'marketplace', label:'Marketplace'},
+  ],
+  settings: [
+    {key:'profile', label:'Profile & Notifications'},
+    {key:'company', label:'Company Profile'},
+  ],
+};
+const navEl = document.getElementById('navScroll');
+navEl.innerHTML = NAV.map(n => `
+  <a class="nav-item" data-key="${n.key}" href="#" onclick="go('${n.key}');return false;">
+    ${n.icon}<span class="label">${n.label}</span>
+    ${n.key==='messages' ? '<span class="dot" title="Unread messages"></span>' : ''}
+  </a>`).join('');
+
+/* ================= MOCK DATA ================= */
+const STATUS_META = {
+  submitted: {label:'Pre-Check', tone:'info'},
+  in_review: {label:'Pre-Check · In Review', tone:'warning'},
+  corrections_required: {label:'Delayed · Corrections', tone:'danger'},
+  resubmitted: {label:'Cleared for Takeoff', tone:'warning'},
+  approved: {label:'Cleared for Takeoff', tone:'success'},
+  inspection_scheduled: {label:'En Route · Inspection Set', tone:'warning'},
+  permit_issued: {label:'En Route · Issued', tone:'dark'},
+  on_hold: {label:'Delayed · On Hold', tone:'danger'},
+  outsourced_permitting: {label:'Outsourced Permitting', tone:'neutral'},
+};
+const money = d => '$' + Math.round(d).toLocaleString('en-US');
+
+const PERMITS = [
+  {id:'p1', permit_no:'CLR-88213', name:'Vasquez Residence — Pool & Spa', address:'214 Ocean Blvd, Miami Beach, FL', county:'Miami-Dade', municipality:'Miami Beach', type:'Pool/Spa — New Construction', value:186500, status:'permit_issued', updated:'2h ago', submitted:'Jun 3, 2026', scopes:['Pool / Spa','Electrical'], serviceFee:1865},
+  {id:'p2', permit_no:'CLR-88190', name:'Harlow Estate — Deck & Outdoor Kitchen', address:'88 Sunset Isle Dr, Fort Lauderdale, FL', county:'Broward', municipality:'Fort Lauderdale', type:'Hardscape / Accessory Structure', value:94200, status:'in_review', updated:'5h ago', submitted:'Jun 9, 2026', scopes:['Hardscape / Pavers','Gas','Structural'], serviceFee:942},
+  {id:'p3', permit_no:'CLR-88177', name:'The Preserve at Jupiter — Lot 14', address:'1420 Preserve Way, Jupiter, FL', county:'Palm Beach', municipality:'Jupiter', type:'Pool/Spa — New Construction', value:212000, status:'corrections_required', updated:'1d ago', submitted:'May 28, 2026', scopes:['Pool / Spa','Fence'], serviceFee:2120},
+  {id:'p4', permit_no:'CLR-88155', name:'Delcastillo Backyard Renovation', address:'770 Coral Way, Boca Raton, FL', county:'Palm Beach', municipality:'Boca Raton', type:'Pool Remodel + Paver Deck', value:76800, status:'approved', updated:'1d ago', submitted:'May 24, 2026', scopes:['Pool / Spa','Hardscape / Pavers'], serviceFee:768},
+  {id:'p5', permit_no:'CLR-88142', name:'Windward Cove — Spec Home 3', address:'55 Windward Cove Ln, Stuart, FL', county:'Martin', municipality:'Stuart', type:'Pool/Spa — New Construction', value:158900, status:'inspection_scheduled', updated:'2d ago', submitted:'May 20, 2026', scopes:['Pool / Spa','Electrical','Plumbing'], serviceFee:1589},
+  {id:'p6', permit_no:'CLR-88129', name:'Reyes Family Outdoor Living', address:'3311 Bayshore Dr, Vero Beach, FL', county:'Indian River', municipality:'Vero Beach', type:'Outdoor Kitchen + Fire Feature', value:61200, status:'on_hold', updated:'3d ago', submitted:'May 14, 2026', scopes:['Gas','Structural'], serviceFee:612},
+  {id:'p7', permit_no:'CLR-88110', name:'Palmetto Bay Retaining Wall', address:'19 Palmetto Bay Ct, Palm Beach, FL', county:'Palm Beach', municipality:'Palm Beach', type:'Retaining Wall / Site Work', value:44300, status:'submitted', updated:'4d ago', submitted:'May 12, 2026', scopes:['Structural'], serviceFee:443},
+  {id:'p8', permit_no:'CLR-88098', name:'Ibarra Residence — Full Backyard', address:'602 Las Olas Ter, Fort Lauderdale, FL', county:'Broward', municipality:'Fort Lauderdale', type:'Pool/Spa + Hardscape Package', value:243500, status:'outsourced_permitting', updated:'5d ago', submitted:'May 6, 2026', scopes:['Pool / Spa','Hardscape / Pavers','Electrical'], serviceFee:1218},
+  {id:'p9', permit_no:'CLR-88075', name:'Seabreeze Villas — Unit 6', address:'9 Seabreeze Ct, Vero Beach, FL', county:'Indian River', municipality:'Vero Beach', type:'Spa Addition', value:38900, status:'approved', updated:'6d ago', submitted:'Apr 30, 2026', scopes:['Pool / Spa'], serviceFee:389},
+  {id:'p10', permit_no:'CLR-88061', name:'Whitfield Court Pool Deck', address:'42 Whitfield Ct, Jupiter, FL', county:'Palm Beach', municipality:'Jupiter', type:'Paver Deck Resurfacing', value:29600, status:'permit_issued', updated:'1w ago', submitted:'Apr 22, 2026', scopes:['Hardscape / Pavers'], serviceFee:296},
+];
+
+const RECENT = [
+  {t:'Vasquez Residence — Pool & Spa', d:'Permit issued · ready for construction', at:'2h ago'},
+  {t:'Harlow Estate — Deck & Outdoor Kitchen', d:'Moved to In Review', at:'5h ago'},
+  {t:'The Preserve at Jupiter — Lot 14', d:'Corrections required from Palm Beach County', at:'1d ago'},
+  {t:'Delcastillo Backyard Renovation', d:'Cleared for Takeoff', at:'1d ago'},
+  {t:'Windward Cove — Spec Home 3', d:'Inspection scheduled for Jun 18', at:'2d ago'},
+  {t:'Reyes Family Outdoor Living', d:'Placed on hold — awaiting HOA letter', at:'3d ago'},
+];
+
+const INSPECTIONS = [
+  {project:'Windward Cove — Spec Home 3', type:'Pool Steel / Bond Beam', date:'Jun 18, 2026 · 9:00 AM', inspector:'Martin County Building Dept.', status:'scheduled'},
+  {project:'Vasquez Residence — Pool & Spa', type:'Final Pool Inspection', date:'Jun 20, 2026 · 1:30 PM', inspector:'Miami-Dade Building Dept.', status:'scheduled'},
+  {project:'Delcastillo Backyard Renovation', type:'Paver Base / Sub-grade', date:'Jun 12, 2026 · 10:00 AM', inspector:'Palm Beach County', status:'passed'},
+  {project:'Ibarra Residence — Full Backyard', type:'Electrical Bonding', date:'Jun 9, 2026 · 8:00 AM', inspector:'Broward County', status:'passed'},
+  {project:'The Preserve at Jupiter — Lot 14', type:'Gas Piping Rough-In', date:'Jun 5, 2026 · 2:00 PM', inspector:'Palm Beach County', status:'failed'},
+];
+
+const DOCUMENTS = [
+  {name:'Vasquez_Residence_Site_Plan_Rev3.pdf', ctx:'Vasquez Residence · uploaded by Cleard', status:'Approved', size:'4.2 MB'},
+  {name:'Vasquez_Residence_Pool_Shell_Engineering.pdf', ctx:'Vasquez Residence · structural engineer', status:'Approved', size:'6.1 MB'},
+  {name:'Harlow_Estate_Structural_Calcs.pdf', ctx:'Harlow Estate · uploaded by engineer', status:'In review', size:'2.8 MB'},
+  {name:'Harlow_Estate_Gas_Piping_Schematic.pdf', ctx:'Harlow Estate · gas subcontractor', status:'In review', size:'1.1 MB'},
+  {name:'Preserve_Jupiter_Correction_Letter.pdf', ctx:'The Preserve at Jupiter · from county', status:'Action needed', size:'640 KB'},
+  {name:'Preserve_Jupiter_Barrier_Fence_Detail_Rev2.pdf', ctx:'The Preserve at Jupiter · revised submittal', status:'In review', size:'880 KB'},
+  {name:'Delcastillo_Notice_of_Commencement.pdf', ctx:'Delcastillo Renovation · e-recorded', status:'Recorded', size:'310 KB'},
+  {name:'Delcastillo_Paver_Base_Spec.pdf', ctx:'Delcastillo Renovation · hardscape sub', status:'Approved', size:'420 KB'},
+  {name:'Windward_Cove_Spec3_Elevation_Certificate.pdf', ctx:'Windward Cove Spec Home 3 · FEMA', status:'Approved', size:'510 KB'},
+  {name:'Ibarra_NOA_Pool_Barrier.pdf', ctx:'Ibarra Residence · product approval', status:'Approved', size:'1.4 MB'},
+  {name:'Cornerstone_COI_2026.pdf', ctx:'Company · certificate of insurance', status:'Current', size:'190 KB'},
+  {name:'Cornerstone_GC_License.pdf', ctx:'Company · state contractor license', status:'Current', size:'120 KB'},
+  {name:'Reyes_HOA_Approval_Letter.pdf', ctx:'Reyes Family Outdoor Living · pending', status:'Requested', size:'—'},
+];
+
+const THREADS = [
+  {id:'t1', who:'Cleard Permitting Desk', sub:'The Preserve at Jupiter — corrections received from Palm Beach County…', time:'1h', unread:true,
+    msgs:[
+      {who:'them', text:'Hi Marcus — Palm Beach County came back with two corrections on the Preserve at Jupiter Lot 14 submittal: (1) revised barrier fence detail, (2) updated engineer wet-signature on the pool shell plan.', t:'9:12 AM'},
+      {who:'them', text:'We can turn the resubmittal around same-day once we have the signed sheet. Can you loop in your engineer?', t:'9:13 AM'},
+      {who:'us', text:'On it — I\'ll have the revised sheet from our structural engineer by tomorrow morning.', t:'9:40 AM'},
+    ]},
+  {id:'t2', who:'Danielle Osei · Cleard', sub:'Inspection confirmed for Windward Cove, Jun 18 at 9am', time:'5h', unread:false,
+    msgs:[
+      {who:'them', text:'Confirmed — Martin County will be on site Jun 18 at 9:00 AM for the pool steel/bond beam inspection on Windward Cove Spec Home 3.', t:'8:02 AM'},
+      {who:'us', text:'Perfect, thank you. Our super will meet the inspector on site.', t:'8:15 AM'},
+    ]},
+  {id:'t3', who:'Cleard Permitting Desk', sub:'Vasquez Residence — permit issued! Ready for construction.', time:'1d', unread:false,
+    msgs:[
+      {who:'them', text:'Great news — the Vasquez Residence pool/spa permit has been issued by Miami-Dade. You\'re cleared to begin excavation.', t:'Yesterday'},
+      {who:'us', text:'Fantastic, thank you for the quick turnaround on this one.', t:'Yesterday'},
+    ]},
+  {id:'t4', who:'Sub-Insurance Compliance', sub:'Reminder: 2 subcontractor COIs expire in the next 30 days', time:'2d', unread:false,
+    msgs:[
+      {who:'them', text:'Two of your active subcontractors have certificates of insurance expiring within 30 days: Coastal Electric LLC and BluePeak Excavation. Renewal requests have been sent on your behalf.', t:'2 days ago'},
+    ]},
+];
+
+const VICTORIA_ALERTS = [
+  {t:'Corrections posted', d:'Palm Beach County posted 2 corrections on The Preserve at Jupiter — Lot 14. Response window: 10 business days.', at:'1d ago', tone:'danger'},
+  {t:'COI expiring', d:'Coastal Electric LLC\'s certificate of insurance expires in 18 days. Cleard has requested a renewal on your behalf.', at:'2d ago', tone:'warning'},
+  {t:'Inspection reminder', d:'Pool steel / bond beam inspection for Windward Cove — Spec Home 3 is scheduled in 3 days.', at:'2d ago', tone:'info'},
+  {t:'GC license renewal', d:'Cornerstone Custom Homes\' state contractor license renews in 42 days. No action needed yet.', at:'4d ago', tone:'neutral'},
+  {t:'Permit issued', d:'Vasquez Residence — Pool & Spa permit was issued by Miami-Dade. Construction may begin.', at:'2h ago', tone:'success'},
+];
+
+// ---- Subcontractors (drives Contacts > Subcontractors AND Compliance tabs) ----
+const SUBCONTRACTORS = [
+  {id:'s1', company:'Coastal Electric LLC', trade:'Electrical', license:'EC0004521', qualifier:'R. Alvarez', coi:'expiring_soon', coiExp:'Jul 6, 2026', dbpr:'active', dbprExp:'Feb 2027', complete:true},
+  {id:'s2', company:'BluePeak Excavation', trade:'Site Work / Excavation', license:'CGC1520398', qualifier:'T. Okafor', coi:'expiring_soon', coiExp:'Jul 12, 2026', dbpr:'active', dbprExp:'Nov 2026', complete:true},
+  {id:'s3', company:'Sunstate Pool Builders', trade:'Pool / Spa', license:'CPC1458821', qualifier:'M. Delgado', coi:'active', coiExp:'Jan 2027', dbpr:'active', dbprExp:'Mar 2027', complete:true},
+  {id:'s4', company:'Everglades Gas & LP', trade:'Gas / LP', license:'—', qualifier:null, coi:'missing', coiExp:null, dbpr:'unknown', dbprExp:null, complete:false, missing:['License #','COI']},
+  {id:'s5', company:'Palm Coast Pavers', trade:'Hardscape / Pavers', license:'CBC1259112', qualifier:'J. Fennimore', coi:'expired', coiExp:'May 2, 2026', dbpr:'active', dbprExp:'Aug 2026', complete:true},
+  {id:'s6', company:'Nakamura Engineering', trade:'Structural Engineering', license:'PE 79231', qualifier:'A. Nakamura, P.E.', coi:'active', coiExp:'Oct 2026', dbpr:'active', dbprExp:'—', complete:true},
+  {id:'s7', company:'TriCounty Fence & Rail', trade:'Fence', license:'CGC1509932', qualifier:null, coi:'active', coiExp:'Sep 2026', dbpr:'not_found', dbprExp:null, complete:false, missing:['Qualifier name']},
+];
+function coiToneMap(v){ return {active:'success', expiring_soon:'warning', expired:'danger', missing:'warning'}[v] || 'neutral'; }
+function coiLabelMap(v){ return {active:'Active', expiring_soon:'Expiring', expired:'Expired', missing:'Missing'}[v] || v; }
+function dbprToneMap(v){ return {active:'success', expired:'danger', inactive:'danger', not_found:'warning', unknown:'neutral'}[v] || 'neutral'; }
+function dbprLabelMap(v){ return {active:'Verified · Active', expired:'Expired', inactive:'Inactive', not_found:'Not Found', unknown:'Unverified'}[v] || v; }
+
+// ---- Contacts (Inspectors / Municipalities / Homeowners) ----
+const CONTACTS = {
+  inspector: [
+    {name:'Ray Delacroix', role:'Building Inspector', org:'Palm Beach County', email:'rdelacroix@pbcgov.org', phone:'(561) 555-0114'},
+    {name:'Priya Chandran', role:'Electrical Inspector', org:'Broward County', email:'pchandran@broward.org', phone:'(954) 555-0177'},
+    {name:'Owen Castellano', role:'Pool/Spa Inspector', org:'Miami-Dade County', email:'ocastellano@miamidade.gov', phone:'(305) 555-0142'},
+  ],
+  municipality: [
+    {name:'Palm Beach County Building Dept.', role:'Jurisdiction', org:'Palm Beach County', email:'permits@pbcgov.org', phone:'(561) 233-5100'},
+    {name:'City of Fort Lauderdale', role:'Jurisdiction', org:'Broward County', email:'buildingdept@fortlauderdale.gov', phone:'(954) 828-6520'},
+    {name:'Martin County Building Dept.', role:'Jurisdiction', org:'Martin County', email:'building@martin.fl.us', phone:'(772) 288-5916'},
+  ],
+  homeowner: [
+    {name:'Elena Vasquez', role:'Homeowner', org:'Vasquez Residence — Pool & Spa', email:'elena.vasquez@email.com', phone:'(305) 555-0198'},
+    {name:'Grant Harlow', role:'Homeowner', org:'Harlow Estate', email:'grant.harlow@email.com', phone:'(954) 555-0163'},
+    {name:'Renée Delcastillo', role:'Homeowner', org:'Delcastillo Backyard Renovation', email:'renee.dc@email.com', phone:'(561) 555-0129'},
+  ],
+};
+
+// ---- Bid Review ----
+const BID_COMPARISONS = [
+  {permitId:'p1', permitName:'Vasquez Residence — Pool & Spa', trade:'Pool / Spa', awarded:'Sunstate Pool Builders', createdAt:'May 12, 2026',
+    entries:[
+      {company:'Sunstate Pool Builders', bid:118500, notes:'Includes gunite shell, tile, and equipment pad. 8-week lead time.'},
+      {company:'Blue Water Pools of FL', bid:126900, notes:'Premium finish package; 10-week lead time.'},
+      {company:'Emerald Coast Aquatics', bid:121200, notes:'Standard finish; fastest start date.'},
+    ]},
+  {permitId:'p3', permitName:'The Preserve at Jupiter — Lot 14', trade:'Pool / Spa', awarded:null, createdAt:'May 25, 2026',
+    entries:[
+      {company:'Sunstate Pool Builders', bid:142000, notes:'Same crew as Vasquez job — available immediately.'},
+      {company:'Blue Water Pools of FL', bid:139500, notes:'Slightly lower bid, 12-week lead time.'},
+    ]},
+  {permitId:'p2', permitName:'Harlow Estate — Deck & Outdoor Kitchen', trade:'Hardscape / Pavers', awarded:'Palm Coast Pavers', createdAt:'Jun 2, 2026',
+    entries:[
+      {company:'Palm Coast Pavers', bid:38900, notes:'Travertine deck + outdoor kitchen shell.'},
+      {company:'Coastline Hardscapes', bid:41200, notes:'Includes 2-yr workmanship warranty.'},
+    ]},
+];
+
+// ---- Billing ----
+const BILLING_ACCOUNT = {planName:'Cleard Growth Plan', billingCycle:'monthly', nextChargeDate:'Jul 1, 2026', monthlyFee:249, cardLast4:'4417', cardBrand:'Visa', cardExp:'09/28'};
+const INVOICES = [
+  {no:'INV-4021', permitId:'p1', project:'Vasquez Residence — Pool & Spa', issued:'Jun 4, 2026', due:'Jun 18, 2026', status:'paid',
+    items:[{type:'SERVICE FEE', desc:'Cleard permit administration (1% of $186,500)', amount:1865},{type:'PLATFORM', desc:'Monthly platform fee', amount:249}]},
+  {no:'INV-4033', permitId:'p2', project:'Harlow Estate — Deck & Outdoor Kitchen', issued:'Jun 10, 2026', due:'Jun 24, 2026', status:'pending',
+    items:[{type:'SERVICE FEE', desc:'Cleard permit administration (1% of $94,200)', amount:942}]},
+  {no:'INV-4040', permitId:'p3', project:'The Preserve at Jupiter — Lot 14', issued:'May 29, 2026', due:'Jun 12, 2026', status:'overdue',
+    items:[{type:'SERVICE FEE', desc:'Cleard permit administration (1% of $212,000)', amount:2120},{type:'RE-SUBMITTAL', desc:'Corrections resubmittal handling', amount:150}]},
+  {no:'INV-4008', permitId:'p4', project:'Delcastillo Backyard Renovation', issued:'May 25, 2026', due:'Jun 8, 2026', status:'paid',
+    items:[{type:'SERVICE FEE', desc:'Cleard permit administration (1% of $76,800)', amount:768}]},
+  {no:'INV-3994', permitId:'p5', project:'Windward Cove — Spec Home 3', issued:'May 21, 2026', due:'Jun 4, 2026', status:'paid',
+    items:[{type:'SERVICE FEE', desc:'Cleard permit administration (1% of $158,900)', amount:1589},{type:'PLATFORM', desc:'Monthly platform fee', amount:249}]},
+];
+const PAYMENTS = [
+  {date:'Jun 4, 2026', method:'Visa •••• 4417', amount:2114},
+  {date:'May 25, 2026', method:'Visa •••• 4417', amount:768},
+  {date:'May 21, 2026', method:'Visa •••• 4417', amount:1838},
+  {date:'Apr 22, 2026', method:'Visa •••• 4417', amount:296},
+];
+
+// ---- Lien Rights ----
+const LIEN_DOCS = [
+  {project:'Vasquez Residence — Pool & Spa', doc:'Notice of Commencement', status:'Recorded', date:'Jun 3, 2026'},
+  {project:'Delcastillo Backyard Renovation', doc:'Notice of Commencement', status:'Recorded', date:'May 24, 2026'},
+  {project:'Harlow Estate — Deck & Outdoor Kitchen', doc:'Notice of Commencement', status:'Pending signature', date:'—'},
+  {project:'The Preserve at Jupiter — Lot 14', doc:'Notice to Owner', status:'Sent', date:'May 30, 2026'},
+];
+const LIEN_DEADLINES = [
+  {project:'Vasquez Residence — Pool & Spa', deadline:'Lien deadline (90 days from final furnishing)', due:'~Sep 1, 2026', daysLeft:74},
+  {project:'Harlow Estate — Deck & Outdoor Kitchen', deadline:'Notice of Commencement must be recorded', due:'Jun 20, 2026', daysLeft:5},
+  {project:'The Preserve at Jupiter — Lot 14', deadline:'Notice to Owner — 45 day window', due:'Jun 22, 2026', daysLeft:7},
+  {project:'Delcastillo Backyard Renovation', deadline:'Lien deadline (90 days from final furnishing)', due:'~Aug 23, 2026', daysLeft:65},
+];
+const LIEN_ERECORDING = [
+  {project:'Vasquez Residence — Pool & Spa', doc:'Notice of Commencement', county:'Miami-Dade', status:'Recorded', clerkNo:'2026-R-114982'},
+  {project:'Delcastillo Backyard Renovation', doc:'Notice of Commencement', county:'Palm Beach', status:'Recorded', clerkNo:'2026-R-098231'},
+  {project:'Harlow Estate — Deck & Outdoor Kitchen', doc:'Notice of Commencement', county:'Broward', status:'Queued', clerkNo:'—'},
+];
+
+// ---- Resources ----
+const BLOG_POSTS = [
+  {title:'Florida\'s new pool barrier requirements, explained', tag:'Code Update', date:'Jun 1, 2026'},
+  {title:'How wind-borne debris regions affect your equipment pad', tag:'Guide', date:'May 22, 2026'},
+  {title:'What triggers an elevation certificate requirement', tag:'Guide', date:'May 9, 2026'},
+  {title:'HVHZ counties: what changes for structural review', tag:'Code Update', date:'Apr 27, 2026'},
+];
+const FEATURE_REQUESTS = [
+  {title:'Bulk-download all documents for a permit as a zip', votes:34, status:'Planned'},
+  {title:'SMS notifications for inspection reminders', votes:28, status:'In progress'},
+  {title:'Bid comparison export to PDF', votes:19, status:'Under review'},
+  {title:'Dark mode for the client-facing permit card', votes:11, status:'Shipped'},
+];
+const MARKETPLACE_SUBS = [
+  {company:'Atlantic Shutter & Screen', trade:'Screen Enclosure', rating:4.9, area:'Palm Beach / Martin'},
+  {company:'Sunrise Electric Co-op', trade:'Electrical', rating:4.7, area:'Broward / Miami-Dade'},
+  {company:'Treasure Coast Concrete', trade:'Concrete / Structural', rating:4.8, area:'Indian River / St. Lucie'},
+];
+
+/* ================= HELPERS ================= */
+function chip(status){
+  const m = STATUS_META[status] || {label: status, tone:'neutral'};
+  return `<span class="chip chip-${m.tone}">${m.tone==='danger'?'<span class="dot-inline"></span>':''}${m.label}</span>`;
+}
+function crumbsHtml(items){
+  return items.map((c,i)=>`${i>0? I.chevronR.replace('viewBox="0 0 24 24"','viewBox="0 0 24 24" width="11" height="11"') : ''}<span>${c}</span>`).join('');
+}
+function toast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window.__toastTimer);
+  window.__toastTimer = setTimeout(()=>t.classList.remove('show'), 2800);
+}
+
+/* ================= DISPATCH (property intelligence) MOCK ================= */
+const JURISDICTIONS = {
+  'miami beach': {name:'City of Miami Beach', county:'Miami-Dade County', department:'Building Department', wind:182, exposure:'C', hvhz:true, floodBase:['AE','VE']},
+  'fort lauderdale': {name:'City of Fort Lauderdale', county:'Broward County', department:'Building Services Division', wind:170, exposure:'C', hvhz:true, floodBase:['AE','X']},
+  'boca raton': {name:'City of Boca Raton', county:'Palm Beach County', department:'Building & Permitting', wind:170, exposure:'C', hvhz:false, floodBase:['AE','X']},
+  'jupiter': {name:'Town of Jupiter', county:'Palm Beach County', department:'Building Division', wind:160, exposure:'C', hvhz:false, floodBase:['AE','X']},
+  'palm beach': {name:'Town of Palm Beach', county:'Palm Beach County', department:'Building Department', wind:170, exposure:'D', hvhz:false, floodBase:['VE','AE']},
+  'stuart': {name:'City of Stuart', county:'Martin County', department:'Building Division', wind:150, exposure:'C', hvhz:false, floodBase:['X','AE']},
+  'vero beach': {name:'City of Vero Beach', county:'Indian River County', department:'Building Division', wind:150, exposure:'C', hvhz:false, floodBase:['X','AE']},
+};
+function hashStr(s){ let h=0; for(let i=0;i<s.length;i++){h=(h<<5)-h+s.charCodeAt(i); h|=0;} return Math.abs(h); }
+function detectCity(address){
+  const a = address.toLowerCase();
+  for (const k of Object.keys(JURISDICTIONS)) if (a.includes(k)) return k;
+  return 'jupiter';
+}
+function computeDispatch(address){
+  const city = detectCity(address);
+  const j = JURISDICTIONS[city];
+  const h = hashStr(address);
+  const zone = j.floodBase[h % j.floodBase.length];
+  const sfha = zone !== 'X';
+  const bfe = sfha ? (6 + (h % 6)) : null;
+  const windSpeed = j.wind + (h % 9);
+  const yearBuilt = 1995 + (h % 28);
+  const sqft = 2200 + (h % 20) * 110;
+  const assessed = Math.round((sqft * (180 + (h % 60))) / 1000) * 1000;
+  const parcelId = `${String(10 + (h % 80)).padStart(2,'0')}-${String(40 + (h % 50)).padStart(2,'0')}-${String(h % 36).padStart(2,'0')}-${String((h>>3) % 900).padStart(3,'0')}0`;
+  const history = (h % 3 === 0) ? [] : [
+    {permit_number:`B-${1990 + (h%30)}-${String(1000+(h%899)).padStart(4,'0')}`, work:'Re-roof — asphalt shingle', date:`${2016 + (h%7)}`, status:'Finaled'},
+    {permit_number:`B-${2000 + (h%20)}-${String(2000+(h%799)).padStart(4,'0')}`, work:'A/C change-out', date:`${2019 + (h%4)}`, status:'Finaled'},
+  ];
+  return {
+    jurisdiction:j, flood:{zone, sfha, bfe, firm:`120${100+(h%899)}C0${100+(h%80)}${String.fromCharCode(70+(h%5))}`},
+    wind:{speed:windSpeed, exposure:j.exposure, hvhz:j.hvhz},
+    parcel:{id:parcelId, yearBuilt, sqft, assessed, owner: guessOwnerFromAddress(address)},
+    history,
+  };
+}
+function guessOwnerFromAddress(a){
+  const seed = hashStr(a);
+  const surnames = ['Vasquez','Harlow','Delcastillo','Windermere Trust','Reyes','Palmetto Holdings LLC','Ibarra','Seabreeze Villas HOA','Whitfield'];
+  return surnames[seed % surnames.length];
+}
+function dispatchSummaryText(d){
+  return `${d.jurisdiction.name} · Flood Zone ${d.flood.zone}${d.flood.sfha? ' (SFHA)':''} · design wind speed ${d.wind.speed} mph${d.wind.hvhz? ' · High-Velocity Hurricane Zone':''}. Parcel intelligence pulled from FL DOR / county property appraiser records.`;
+}
+function renderDispatchCard(d){
+  return `
+  <div class="dispatch-card">
+    <div class="dispatch-head">${I.plane}<span>Dispatch</span><span class="sub">Pre-Flight Property Intelligence</span></div>
+    <div class="dispatch-summary">${I.sparkles}<div>${dispatchSummaryText(d)}</div></div>
+    <div class="dispatch-grid">
+      <div class="dispatch-cell">
+        <div class="l">${I.mapPin} Jurisdiction</div>
+        <div class="v">${d.jurisdiction.name}</div>
+        <div class="v2">${d.jurisdiction.county}</div>
+        <div class="v2">${d.jurisdiction.department}</div>
+      </div>
+      <div class="dispatch-cell">
+        <div class="l">${I.waves} Flood Zone</div>
+        <div class="v">${d.flood.zone} ${d.flood.sfha?'<span class="tag-warn">SFHA</span>':''}</div>
+        <div class="v2">${d.flood.bfe!=null ? `BFE ${d.flood.bfe} ft` : 'No BFE'}</div>
+        <div class="v2 mono">FIRM ${d.flood.firm}</div>
+      </div>
+      <div class="dispatch-cell">
+        <div class="l">${I.wind} Design Wind Speed</div>
+        <div class="v">${d.wind.speed} mph</div>
+        <div class="v2">Exposure ${d.wind.exposure} · ASCE 7</div>
+        ${d.wind.hvhz ? '<span class="tag-danger">HVHZ</span>' : ''}
+      </div>
+      <div class="dispatch-cell">
+        <div class="l">${I.home} Parcel (FL DOR)</div>
+        <div class="v2 mono">${d.parcel.id}</div>
+        <div class="v2">Built ${d.parcel.yearBuilt} · ${d.parcel.sqft.toLocaleString()} sqft</div>
+        <div class="v2">Assessed ${money(d.parcel.assessed)} · 2026 roll</div>
+        <div class="v2">Owner: ${d.parcel.owner}</div>
+      </div>
+    </div>
+    <div class="dispatch-history">
+      <div class="hh">${I.history} Permit History</div>
+      ${d.history.length===0
+        ? `<div style="font-size:11.5px;color:var(--p-text-3);font-style:italic;">No prior permits on record for this parcel.</div>`
+        : d.history.map(h=>`<div class="dh-row"><span class="a mono">${h.permit_number}</span><span class="b">${h.work}</span><span class="c">${h.date}</span><span class="c">${h.status}</span></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ================= ROUTER STATE ================= */
+let currentSection = 'dashboard';
+let currentTab = null;
+
+function go(section, tab){
+  currentSection = section;
+  currentTab = tab || (SECTION_GROUP[section] ? TAB_GROUPS[SECTION_GROUP[section]][0].key : null);
+  // special defaults: clicking "Inspections" in the sidebar should land on the inspections tab (still within Permits group)
+  if (section === 'inspections') currentTab = 'inspections';
+  if (section === 'lien') currentTab = 'lien-documents';
+  document.querySelectorAll('.nav-item').forEach(n=>{
+    let active = n.dataset.key===section;
+    if (section==='permit-detail' || section==='new-permit') active = n.dataset.key==='permits';
+    n.classList.toggle('active', active);
+  });
+  renderTabsBar();
+  rerenderCurrent();
+  window.scrollTo(0,0);
+  closeMobileNav();
+}
+function goTab(tabKey){
+  currentTab = tabKey;
+  renderTabsBar();
+  rerenderCurrent();
+  window.scrollTo(0,0);
+}
+function renderTabsBar(){
+  const root = document.getElementById('tabsBarRoot');
+  const groupKey = SECTION_GROUP[currentSection] || (currentSection==='permit-detail' || currentSection==='new-permit' ? 'permits' : null);
+  if (!groupKey) { root.innerHTML=''; return; }
+  const tabs = TAB_GROUPS[groupKey];
+  const activeTab = (currentSection==='permit-detail' || currentSection==='new-permit') ? 'permits' : currentTab;
+  root.innerHTML = `<div class="tabs-bar">${tabs.map(t=>`<a class="${t.key===activeTab?'active':''}" onclick="goTab('${t.key}')">${t.label}</a>`).join('')}</div>`;
+}
+
+/* ================= VIEW: DASHBOARD ================= */
+function renderDashboard(){
+  const active = PERMITS.filter(p=>!['permit_issued'].includes(p.status));
+  const issued = PERMITS.filter(p=>p.status==='permit_issued').length;
+  const corrections = PERMITS.filter(p=>p.status==='corrections_required'||p.status==='on_hold').length;
+  const portfolio = PERMITS.reduce((s,p)=>s+p.value,0);
+  const today = new Date('2026-06-15').toLocaleDateString('en-US',{weekday:'long', month:'short', day:'numeric', year:'numeric'});
+
+  const rows = active.slice(0,8).map(p=>`
+    <tr class="clickable" onclick="openPermit('${p.id}')">
+      <td><div class="tname">${p.name}</div><div class="taddr">${p.address}</div></td>
+      <td class="mono" style="color:var(--p-text-2)">${p.permit_no}</td>
+      <td style="color:var(--p-text-2)">${p.county}</td>
+      <td>${chip(p.status)}</td>
+      <td style="text-align:right">${money(p.value)}</td>
+      <td style="text-align:right; color:var(--p-text-2)">${p.updated}</td>
+      <td style="text-align:right">
+        <button class="p-btn p-btn-ghost p-btn-sm" onclick="event.stopPropagation();openPermit('${p.id}')">Open ${I.arrowUp}</button>
+      </td>
+    </tr>`).join('');
+
+  const buckets = [
+    {name:'In review', value: PERMITS.filter(p=>['submitted','in_review'].includes(p.status)).length, color:'#F59E0B'},
+    {name:'Corrections / delayed', value: corrections, color:'#EF4444'},
+    {name:'Cleared for takeoff', value: PERMITS.filter(p=>p.status==='approved').length, color:'#3B82F6'},
+    {name:'Issued', value: issued, color:'#F9FAFB'},
+    {name:'Outsourced', value: PERMITS.filter(p=>p.status==='outsourced_permitting').length, color:'#A78BFA'},
+  ].filter(b=>b.value>0);
+  const total = PERMITS.length;
+  let acc = 0;
+  const stops = buckets.map(b=>{
+    const start = acc/total*360; acc+=b.value; const end = acc/total*360;
+    return `${b.color} ${start}deg ${end}deg`;
+  }).join(', ');
+
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Dashboard'])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">Good afternoon, Marcus.</h1></div>
+    </div>
+    <div class="ph-actions">
+      <span style="font-size:12px;color:var(--p-text-2);display:flex;align-items:center;gap:6px;">${I.calendar.replace('width="24" height="24"','width="14" height="14"')}${today}</span>
+      <button class="p-btn p-btn-primary" onclick="openNewPermitWizard()">${I.plus} New project</button>
+    </div>
+  </div></div>
+  <div class="page-body">
+
+    <div class="banner" style="background:rgba(59,130,246,.08); border-color:rgba(59,130,246,.24);">
+      <div class="bic" style="background:rgba(59,130,246,.15); color:#7DB3FB;">${I.shield}</div>
+      <div style="flex:1;min-width:0;">
+        <div class="bt">Expiring licenses &amp; insurance</div>
+        <div class="bb">Cornerstone Custom Homes — General Contractor license renews in 42 days. 2 subcontractor COIs expire within 30 days.</div>
+      </div>
+      <button class="p-btn p-btn-ghost" onclick="go('contacts','compliance')">Review compliance</button>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-tile tone-info"><div class="row"><span class="ico">${I.folder}</span><span class="lbl">Active permits</span></div><div class="val">${active.length}</div><div class="ctx">${PERMITS.length} total projects</div></div>
+      <div class="stat-tile tone-success"><div class="row"><span class="ico">${I.shield}</span><span class="lbl">Permits issued</span></div><div class="val">${issued}</div><div class="ctx">Cleared for construction</div></div>
+      <div class="stat-tile tone-warning"><div class="row"><span class="ico">${I.alert}</span><span class="lbl">Needs attention</span></div><div class="val">${corrections}</div><div class="ctx">Corrections or on hold</div></div>
+      <div class="stat-tile tone-purple"><div class="row"><span class="ico">${I.dollar}</span><span class="lbl">Portfolio value</span></div><div class="val">${money(portfolio)}</div><div class="ctx">Construction value on file</div></div>
+    </div>
+
+    <div class="grid-main">
+      <div class="p-plate">
+        <div class="section-head"><h2>Active permits</h2><span class="meta">${active.length} in progress</span></div>
+        <div class="tbl-wrap"><table class="p-table">
+          <thead><tr><th>Project</th><th>Permit #</th><th>County</th><th>Status</th><th style="text-align:right">Value</th><th style="text-align:right">Updated</th><th style="text-align:right">Actions</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table></div>
+      </div>
+
+      <div style="display:flex; flex-direction:column; gap:12px;">
+        <div class="p-plate">
+          <div class="section-head"><h2>Quick actions</h2></div>
+          <div style="display:flex; flex-direction:column; gap:1px; padding:0 6px 8px;">
+            <a class="qa-item" href="#" onclick="openNewPermitWizard();return false;"><span class="qa-ico">${I.plus}</span><span class="lbl">Start a new permit</span></a>
+            <a class="qa-item" href="#" onclick="go('inspections');return false;"><span class="qa-ico">${I.clipboard}</span><span class="lbl">Schedule inspection</span></a>
+            <a class="qa-item" href="#" onclick="go('permits','bid-review');return false;"><span class="qa-ico">${I.gavel}</span><span class="lbl">Review subcontractor bids</span></a>
+            <a class="qa-item" href="#" onclick="go('messages');return false;"><span class="qa-ico">${I.send}</span><span class="lbl">Message the desk</span><span class="chip chip-info">2</span></a>
+            <a class="qa-item" href="#" onclick="go('contacts','compliance');return false;"><span class="qa-ico">${I.shield}</span><span class="lbl">Compliance documents</span></a>
+            <a class="qa-item" href="#" onclick="go('documents','billing');return false;"><span class="qa-ico">${I.creditCard}</span><span class="lbl">Billing &amp; invoices</span></a>
+          </div>
+        </div>
+
+        <div class="p-plate">
+          <div class="section-head"><h2>Permit status overview</h2><span class="meta">${total} total</span></div>
+          <div class="donut-wrap">
+            <div class="donut" style="border-radius:999px; background:conic-gradient(${stops});">
+              <div style="position:absolute; inset:16px; border-radius:999px; background:var(--p-card);"></div>
+              <div class="center"><div class="n">${total}</div><div class="l">Total</div></div>
+            </div>
+            <ul class="legend">
+              ${buckets.map(b=>`<li><span class="sw" style="background:${b.color}"></span><span class="nm">${b.name}</span><span>${b.value}</span></li>`).join('')}
+            </ul>
+          </div>
+        </div>
+
+        <div class="p-plate">
+          <div class="section-head"><h2>Recent activity</h2></div>
+          <div style="padding:0 14px 12px;">
+            ${RECENT.map(r=>`<div class="activity-item"><span class="b"></span><div class="txt"><div class="ti">${r.t}</div><div class="de">${r.d}</div></div><span class="at">${r.at}</span></div>`).join('')}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="p-plate" style="margin-top:12px;">
+      <div class="section-head"><h2>Portfolio</h2><span class="meta">Across all projects</span></div>
+      <div class="snap-grid" style="padding:0 14px 14px;">
+        <div class="p-inset"><div class="val">${PERMITS.length}</div><div class="lbl">Projects</div><div class="ctx">All time</div></div>
+        <div class="p-inset"><div class="val">${active.length}</div><div class="lbl">In progress</div><div class="ctx">Open with Cleard</div></div>
+        <div class="p-inset"><div class="val">${issued}</div><div class="lbl">Permits issued</div><div class="ctx">Ready to build</div></div>
+        <div class="p-inset"><div class="val">${money(portfolio)}</div><div class="lbl">Portfolio value</div><div class="ctx">Construction value</div></div>
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ================= VIEW: PERMITS LIST ================= */
+let permitFilterStage = null;
+let permitQuery = '';
+function renderPermitsList(){
+  const STAGES = [
+    {key:null, label:'All'},
+    {key:'submitted', label:'Pre-Check'},
+    {key:'in_review', label:'In Review'},
+    {key:'corrections_required', label:'Corrections'},
+    {key:'approved', label:'Cleared'},
+    {key:'inspection_scheduled', label:'Inspection'},
+    {key:'permit_issued', label:'Issued'},
+    {key:'on_hold', label:'Delayed'},
+    {key:'outsourced_permitting', label:'Outsourced'},
+  ];
+  let rows = PERMITS.slice();
+  if (permitFilterStage) rows = rows.filter(p=>p.status===permitFilterStage);
+  if (permitQuery) {
+    const q = permitQuery.toLowerCase();
+    rows = rows.filter(p=>`${p.name} ${p.address} ${p.county}`.toLowerCase().includes(q));
+  }
+  const active = PERMITS.filter(p=>p.status!=='permit_issued').length;
+  const blocked = PERMITS.filter(p=>['on_hold','corrections_required'].includes(p.status)).length;
+
+  const pipeline = STAGES.map(s=>{
+    const count = s.key===null ? PERMITS.length : PERMITS.filter(p=>p.status===s.key).length;
+    return `<div class="pipe-stage ${permitFilterStage===s.key?'active':''}" onclick="setPermitStage(${s.key?`'${s.key}'`:'null'})"><span class="n">${count}</span><span class="l">${s.label}</span></div>`;
+  }).join('');
+
+  const tbody = rows.map(p=>`
+    <tr class="clickable" onclick="openPermit('${p.id}')">
+      <td class="mono" style="color:var(--p-text-2)">${p.permit_no}</td>
+      <td><div class="tname">${p.name}</div><div class="taddr">${p.address}</div></td>
+      <td style="color:var(--p-text-2)">${p.county}</td>
+      <td style="color:var(--p-text-2)">${p.type}</td>
+      <td>${chip(p.status)}</td>
+      <td style="text-align:right">${money(p.value)}</td>
+      <td style="text-align:right; color:var(--p-text-2)">${p.updated}</td>
+    </tr>`).join('') || `<tr><td colspan="7"><div class="empty">${I.search.replace('width="24" height="24"','class="ic"')}<div class="t">No permits match</div><div class="d">Try a different search term or clear the stage filter.</div></div></td></tr>`;
+
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Permits'])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">Permits</h1><span class="ph-meta">${PERMITS.length} on file · ${active} active · ${blocked} blocked</span></div>
+    </div>
+    <div class="ph-actions">
+      <span style="font-size:11.5px;color:var(--p-text-2);" class="hide-sm">Synced 3m ago</span>
+      <button class="p-btn p-btn-ghost" onclick="toast('Syncing latest county statuses…')">${I.refresh} Sync</button>
+      <button class="p-btn p-btn-primary" onclick="openNewPermitWizard()">${I.plus} New permit</button>
+    </div>
+  </div>
+  <div class="page-toolbar">
+    <div class="search-wrap">${I.search}<input placeholder="Search project, address, or county" value="${permitQuery}" oninput="permitQuery=this.value;rerenderCurrent();"/></div>
+  </div>
+  </div>
+  <div class="page-body">
+    <div class="pipeline">${pipeline}</div>
+    <div class="p-plate">
+      <div class="tbl-wrap"><table class="p-table">
+        <thead><tr><th>Permit #</th><th>Project</th><th>County</th><th>Type</th><th>Stage</th><th style="text-align:right">Value</th><th style="text-align:right">Updated</th></tr></thead>
+        <tbody>${tbody}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+}
+function setPermitStage(k){ permitFilterStage = k; rerenderCurrent(); }
+
+/* ================= VIEW: PERMIT DETAIL ================= */
+let currentPermitId = null;
+let permitDetailTab = 'overview';
+function openPermit(id){ currentPermitId = id; permitDetailTab='overview'; currentSection='permit-detail'; renderTabsBar(); rerenderCurrent(); window.scrollTo(0,0); }
+function setPermitDetailTab(t){ permitDetailTab = t; rerenderCurrent(); }
+function renderPermitDetail(){
+  const p = PERMITS.find(x=>x.id===currentPermitId) || PERMITS[0];
+  const tabs = ['overview','documents','inspections','bids','messages'];
+  const tabLabel = {overview:'Overview', documents:'Documents', inspections:'Inspections', bids:'Bids', messages:'Messages'};
+
+  const timeline = [
+    {t:'Project created & intake submitted', d:'Marcus Reyes · Cornerstone Custom Homes', at:p.submitted},
+    {t:'Sent to county for pre-check', d:'Cleard permitting desk', at:'2 days later'},
+    p.status==='corrections_required' ? {t:'Corrections requested by county', d:'2 items — see Documents tab', at:p.updated} : null,
+    ['approved','permit_issued','inspection_scheduled'].includes(p.status) ? {t:'Cleared for takeoff', d:'Approved by jurisdiction', at:'—'} : null,
+    p.status==='permit_issued' ? {t:'Permit issued', d:'Ready for construction', at:p.updated} : null,
+  ].filter(Boolean);
+
+  let body = '';
+  if (permitDetailTab === 'overview') {
+    body = `
+      <div class="kv-grid p-plate" style="padding:16px; margin-bottom:14px;">
+        <div class="kv"><div class="l">Permit #</div><div class="v mono">${p.permit_no}</div></div>
+        <div class="kv"><div class="l">Jurisdiction</div><div class="v">${p.municipality}, ${p.county} County</div></div>
+        <div class="kv"><div class="l">Permit type</div><div class="v">${p.type}</div></div>
+        <div class="kv"><div class="l">Construction value</div><div class="v">${money(p.value)}</div></div>
+        <div class="kv"><div class="l">Scope of work</div><div class="v">${p.scopes.join(', ')}</div></div>
+        <div class="kv"><div class="l">Cleard service fee</div><div class="v">${money(p.serviceFee)}</div></div>
+        <div class="kv"><div class="l">Submitted</div><div class="v">${p.submitted}</div></div>
+        <div class="kv"><div class="l">Last updated</div><div class="v">${p.updated}</div></div>
+      </div>
+      <div class="p-plate" style="padding:16px;">
+        <h2 style="font-size:12.5px; font-weight:600; margin:0 0 12px;">Status timeline</h2>
+        <div class="timeline">${timeline.map(t=>`<div class="tl-item"><div class="rail"><div class="d"></div><div class="line"></div></div><div class="body"><div class="ti">${t.t}</div><div class="de">${t.d}</div><div class="at">${t.at}</div></div></div>`).join('')}</div>
+      </div>`;
+  } else if (permitDetailTab === 'documents') {
+    const shortName = p.name.split('—')[0].trim();
+    const docs = DOCUMENTS.filter(d=>d.ctx.includes(shortName));
+    const list = docs.length ? docs : DOCUMENTS.slice(0,2);
+    body = `<div class="p-plate">${list.map(d=>`
+        <div class="doc-row"><span class="doc-ico">${I.file}</span><div style="flex:1;min-width:0;"><div class="doc-name">${d.name}</div><div class="doc-meta">${d.size}</div></div><span class="chip chip-neutral">${d.status}</span></div>`).join('')}
+      </div>`;
+  } else if (permitDetailTab === 'inspections') {
+    const insp = INSPECTIONS.filter(i=>i.project===p.name);
+    body = insp.length ? `<div class="p-plate">${insp.map(i=>`
+      <div class="doc-row"><span class="doc-ico">${I.calendar}</span><div style="flex:1;min-width:0;"><div class="doc-name">${i.type}</div><div class="doc-meta">${i.date} · ${i.inspector}</div></div>${chip(i.status==='passed'?'approved':i.status==='failed'?'corrections_required':'submitted')}</div>`).join('')}</div>`
+      : `<div class="p-plate"><div class="empty">${I.calendar.replace('width="24" height="24"','class="ic"')}<div class="t">No inspections scheduled</div><div class="d">Inspections will appear here once the county has issued the permit.</div></div></div>`;
+  } else if (permitDetailTab === 'bids') {
+    const cmp = BID_COMPARISONS.filter(c=>c.permitId===p.id);
+    body = cmp.length ? cmp.map(c=>renderBidTable(c)).join('<div style="height:12px;"></div>')
+      : `<div class="p-plate"><div class="empty">${I.gavel.replace('width="24" height="24"','class="ic"')}<div class="t">No bid comparisons yet</div><div class="d">Start one from the Bid Review tab under Permits.</div><div style="margin-top:12px;"><button class="p-btn p-btn-primary" onclick="go('permits','bid-review')">Go to Bid Review</button></div></div></div>`;
+  } else if (permitDetailTab === 'messages') {
+    body = `<div class="p-plate" style="padding:16px;">
+      <div class="empty" style="padding:24px 8px;">${I.message.replace('width="24" height="24"','class="ic"')}<div class="t">Project-linked messages</div><div class="d">Conversations with the Cleard desk about this project live in the main Messages inbox.</div>
+      <div style="margin-top:12px;"><button class="p-btn p-btn-primary" onclick="go('messages')">Go to Messages</button></div></div></div>`;
+  }
+
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Permits', p.permit_no])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">${p.name}</h1>${chip(p.status)}</div>
+      <div class="ph-meta">${p.address}</div>
+    </div>
+    <div class="ph-actions">
+      <button class="p-btn p-btn-ghost" onclick="go('permits')">${I.chevronLeft} Back to permits</button>
+      <button class="p-btn p-btn-primary" onclick="toast('Message sent to the Cleard desk (demo)')">${I.send} Message desk</button>
+    </div>
+  </div></div>
+  <div class="page-body">
+    <div class="tabs-row">${tabs.map(t=>`<button class="${permitDetailTab===t?'active':''}" onclick="setPermitDetailTab('${t}')">${tabLabel[t]}</button>`).join('')}</div>
+    ${body}
+  </div>`;
+}
+
+/* ================= VIEW: NEW PERMIT WIZARD ================= */
+let np = null;
+function freshNP(){
+  return {step:1, projectName:'', address:'', dispatch:null, looking:false, registered:null, value:'', scopes:[], subs:{}, description:'', drafted:false, signerName:'', signerEmail:''};
+}
+function openNewPermitWizard(){ np = freshNP(); currentSection='new-permit'; renderTabsBar(); rerenderCurrent(); window.scrollTo(0,0); }
+function npLookup(){
+  if (!np.address.trim()) { toast('Enter a property address first'); return; }
+  np.looking = true; rerenderCurrent();
+  setTimeout(()=>{
+    np.dispatch = computeDispatch(np.address);
+    np.looking = false;
+    rerenderCurrent();
+  }, 650);
+}
+function npToggleScope(s){
+  const i = np.scopes.indexOf(s);
+  if (i>=0){ np.scopes.splice(i,1); delete np.subs[s]; }
+  else { np.scopes.push(s); np.subs[s] = {company:'', license:'', contact:'', email:'', skipped:false}; }
+  rerenderCurrent();
+}
+function npUpdateSub(scope, field, val){ np.subs[scope][field] = val; }
+function npSkipSub(scope){ np.subs[scope].skipped = !np.subs[scope].skipped; rerenderCurrent(); }
+function npDraftScope(){
+  if (np.description.trim().length < 4) { toast('Add a short note first, then draft'); return; }
+  np.drafted = true; rerenderCurrent();
+}
+function npGoStep(n){ np.step = n; rerenderCurrent(); window.scrollTo(0,0); }
+function npSubmit(){
+  if (!np.projectName.trim() || !np.address.trim() || !np.value) { toast('Fill in project name, address, and value first'); npGoStep(1); return; }
+  const id = 'p' + (PERMITS.length + 1 + Math.floor(Math.random()*900));
+  const city = np.dispatch ? np.dispatch.jurisdiction.name.replace(/^(City of|Town of)\s*/,'') : '';
+  const county = np.dispatch ? np.dispatch.jurisdiction.county.replace(' County','') : '—';
+  const permit = {
+    id, permit_no:'CLR-'+(88213+PERMITS.length+1), name:np.projectName, address:np.address, county, municipality:city||'—',
+    type:(np.scopes[0]||'General')+' — New Submission', value:Number(np.value)||0, status:'submitted', updated:'just now', submitted:'Jun 15, 2026',
+    scopes: np.scopes.length?np.scopes.slice():['General'], serviceFee: Math.round((Number(np.value)||0) * ((Number(np.value)||0) >= 1000000 ? 0.005 : 0.01)),
+  };
+  PERMITS.unshift(permit);
+  toast('Permit intake submitted to the Cleard desk');
+  openPermit(id);
+}
+const SCOPE_OPTIONS = ['Pool / Spa','Hardscape / Pavers','Electrical','Plumbing','Gas','Mechanical / HVAC','Structural','Roofing','Fence','Demolition','Other'];
+const OPTIONAL_SCOPES = new Set(['Hardscape / Pavers','Structural','Demolition','Other']);
+
+function renderNewPermitWizard(){
+  const steps = [{n:1,label:'Property & Scope'},{n:2,label:'Review & Submit'}];
+  const stepperHtml = `<div class="stepper">${steps.map((s,i)=>`
+    <div class="step-node ${np.step===s.n?'active':np.step>s.n?'done':''}"><span class="step-num">${np.step>s.n?'✓':s.n}</span><span class="step-label">${s.label}</span></div>
+    ${i<steps.length-1?'<div class="step-line"></div>':''}
+  `).join('')}</div>`;
+
+  let body = '';
+  if (np.step === 1) {
+    const v = Number(np.value||0);
+    const rate = v >= 1000000 ? 0.005 : 0.01;
+    const fee = Math.round(v*rate);
+    body = `
+      <div class="field-row two">
+        <div class="field"><label>Project Name *</label><input value="${np.projectName}" oninput="np.projectName=this.value" placeholder="e.g. Vasquez Residence — Pool &amp; Spa"/></div>
+        <div class="field"><label>Property Address *</label>
+          <div style="display:flex; gap:6px;">
+            <input style="flex:1;" value="${np.address}" oninput="np.address=this.value" placeholder="Street, city, FL"/>
+            <button class="p-btn p-btn-ghost" onclick="npLookup()" ${np.looking?'disabled':''}>${np.looking?'Looking up…':'Look up'}</button>
+          </div>
+          <div class="hint">${I.mapPin.replace('width="24" height="24"','width="11" height="11"')} Florida addresses only — pulls jurisdiction, flood zone, and wind speed automatically.</div>
+        </div>
+      </div>
+
+      ${np.dispatch ? renderDispatchCard(np.dispatch) : (np.looking ? `<div class="p-plate" style="padding:20px; text-align:center; color:var(--p-text-2); margin:16px 0;">Pulling FEMA flood data, wind speed maps, and FL DOR parcel records…</div>` : '')}
+
+      <div class="field" style="margin-top:16px;">
+        <label>Are you currently registered with this municipality? *</label>
+        <div class="yn-btn">
+          <button class="${np.registered==='yes'?'active':''}" onclick="np.registered='yes';rerenderCurrent();">Yes</button>
+          <button class="${np.registered==='no'?'active':''}" onclick="np.registered='no';rerenderCurrent();">No</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label>Total Project Value (USD) *</label>
+        <input type="number" min="0" step="1000" value="${np.value}" oninput="np.value=this.value;rerenderCurrent();" placeholder="e.g. 186500"/>
+        ${v>0 ? `
+          <div class="fee-box">
+            <small>Estimated Cleard service fee</small>
+            <div class="amt">${money(fee)} <span style="font-size:11px;font-weight:500;color:var(--p-text-2);">· ${(rate*100).toFixed(1)}% of project value</span></div>
+            <div style="font-size:11.5px; color:var(--p-text-2); margin-top:4px;">Invoiced when this permit reaches Cleared for Takeoff. Bundles permit administration, plan review, inspections, and C.O. coordination.</div>
+          </div>` : `<div class="hint">Cleard service fee = 1% under $1M · 0.5% at $1M and above. All permit administration, plan review, inspections, and C.O. coordination bundled.</div>`}
+      </div>
+
+      <div class="field" style="margin-top:20px;">
+        <label>Scope of Work (select all that apply) *</label>
+        <div class="scope-grid">
+          ${SCOPE_OPTIONS.map(s=>`<div class="scope-chip ${np.scopes.includes(s)?'sel':''}" onclick="npToggleScope('${s}')">${s}</div>`).join('')}
+        </div>
+        ${np.scopes.includes('Structural') ? `<div class="hint">Structural includes: pergolas, outdoor kitchens, summer kitchens, shade structures, retaining walls, and hardscape extensions.</div>` : ''}
+      </div>
+
+      <div class="field">
+        <label style="display:flex; align-items:center; justify-content:space-between;">
+          <span>Scope Narrative</span>
+          <button class="p-btn p-btn-ghost p-btn-sm" onclick="npDraftScope()">${I.sparkles} Draft formal scope</button>
+        </label>
+        <textarea rows="3" oninput="np.description=this.value" placeholder="Describe the work in more detail…">${np.description}</textarea>
+        ${np.drafted ? `<div class="p-inset" style="margin-top:10px;">
+            <div style="font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--p-text-3);">Application scope (concise)</div>
+            <p style="margin:4px 0 10px; font-size:12.5px;">Construction of a new in-ground gunite pool/spa with associated equipment pad, pool barrier fencing, and electrical bonding per FBC-R and local pool safety ordinances.</p>
+            <div style="font-size:10px; text-transform:uppercase; letter-spacing:.1em; color:var(--p-text-3);">Cited</div>
+            <p style="margin:4px 0 0; font-size:12px; color:var(--p-text-2);">FBC-R R301.2.1 · ASCE 7-22 · FBC-R 424 (pool barriers)</p>
+          </div>` : ''}
+      </div>
+
+      ${np.scopes.length>0 ? `
+      <div class="field" style="margin-top:8px;">
+        <label>Subcontractor per Trade</label>
+        <div class="hint" style="margin-top:-2px; margin-bottom:6px;">Who is doing each trade — company, license, and contact.</div>
+        ${np.scopes.map(s=>{
+          const sub = np.subs[s];
+          const optional = OPTIONAL_SCOPES.has(s);
+          return `<div class="sub-row">
+            <div class="sub-row-head"><span class="tt">${s}</span>${optional?'<span class="opt">optional</span>':''}
+              <button class="p-btn p-btn-quiet p-btn-sm" onclick="npSkipSub('${s}')">${sub.skipped?'Undo skip':'Skip for now'}</button>
+            </div>
+            ${!sub.skipped ? `
+            <div class="field-row two">
+              <div class="field" style="margin-bottom:8px;"><label>Company name</label><input value="${sub.company}" oninput="npUpdateSub('${s}','company',this.value)" placeholder="Company name"/></div>
+              <div class="field" style="margin-bottom:8px;"><label>License #</label><input value="${sub.license}" oninput="npUpdateSub('${s}','license',this.value)" placeholder="e.g. CPC1458821"/></div>
+              <div class="field" style="margin-bottom:0;"><label>Contact name</label><input value="${sub.contact}" oninput="npUpdateSub('${s}','contact',this.value)" placeholder="Contact name"/></div>
+              <div class="field" style="margin-bottom:0;"><label>Contact email</label><input value="${sub.email}" oninput="npUpdateSub('${s}','email',this.value)" placeholder="name@company.com"/></div>
+            </div>` : `<div class="hint">Skipped — Cleard will follow up before submittal.</div>`}
+          </div>`;
+        }).join('')}
+      </div>` : ''}
+    `;
+  } else {
+    const v = Number(np.value||0);
+    const fee = Math.round(v * (v>=1000000?0.005:0.01));
+    body = `
+      <div class="kv-grid p-plate" style="padding:16px; margin-bottom:14px;">
+        <div class="kv"><div class="l">Project name</div><div class="v">${np.projectName||'—'}</div></div>
+        <div class="kv"><div class="l">Address</div><div class="v">${np.address||'—'}</div></div>
+        <div class="kv"><div class="l">Jurisdiction</div><div class="v">${np.dispatch?np.dispatch.jurisdiction.name:'—'}</div></div>
+        <div class="kv"><div class="l">Flood zone / wind speed</div><div class="v">${np.dispatch? `${np.dispatch.flood.zone} · ${np.dispatch.wind.speed} mph` : '—'}</div></div>
+        <div class="kv"><div class="l">Project value</div><div class="v">${v?money(v):'—'}</div></div>
+        <div class="kv"><div class="l">Est. service fee</div><div class="v">${v?money(fee):'—'}</div></div>
+        <div class="kv"><div class="l">Scope of work</div><div class="v">${np.scopes.length?np.scopes.join(', '):'—'}</div></div>
+        <div class="kv"><div class="l">Registered with municipality</div><div class="v">${np.registered==='yes'?'Yes':np.registered==='no'?'No':'—'}</div></div>
+      </div>
+
+      ${np.scopes.length>0 ? `<div class="p-plate" style="padding:16px; margin-bottom:14px;">
+        <h2 style="font-size:12.5px; font-weight:600; margin:0 0 10px;">Subcontractors on file</h2>
+        <div class="tbl-wrap"><table class="p-table"><thead><tr><th>Trade</th><th>Company</th><th>License #</th><th>Contact</th></tr></thead><tbody>
+          ${np.scopes.map(s=>{const sub=np.subs[s]; return `<tr><td>${s}</td><td>${sub.skipped? '<span class="chip chip-neutral">Skipped for now</span>' : (sub.company||'—')}</td><td class="mono">${sub.skipped?'—':(sub.license||'—')}</td><td>${sub.skipped?'—':(sub.contact||'—')}</td></tr>`;}).join('')}
+        </tbody></table></div>
+      </div>` : ''}
+
+      <div class="field-row two">
+        <div class="field"><label>Signer name (LPOA)</label><input value="${np.signerName}" oninput="np.signerName=this.value" placeholder="Person authorized to sign"/></div>
+        <div class="field"><label>Signer email</label><input value="${np.signerEmail}" oninput="np.signerEmail=this.value" placeholder="name@company.com"/></div>
+      </div>
+      <div class="hint" style="margin-top:-6px;">Cleard will email a Limited Power of Attorney for e-signature before submitting to the jurisdiction.</div>
+    `;
+  }
+
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Permits','New Permit'])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">New Permit Intake</h1></div>
+    </div>
+    <div class="ph-actions"><button class="p-btn p-btn-ghost" onclick="go('permits')">${I.x} Cancel</button></div>
+  </div></div>
+  <div class="page-body">
+    <div class="wizard-shell">
+      ${stepperHtml}
+      ${body}
+      <div class="wizard-actions">
+        ${np.step===2 ? `<button class="p-btn p-btn-ghost" onclick="npGoStep(1)">${I.chevronLeft} Back</button>` : `<span></span>`}
+        ${np.step===1
+          ? `<button class="p-btn p-btn-primary" onclick="npGoStep(2)">Continue to review ${I.arrowUp.replace('M7 17L17 7M9 7h8v8','M5 12h14M13 6l6 6-6 6')}</button>`
+          : `<button class="p-btn p-btn-primary" onclick="npSubmit()">${I.check2} Submit to Cleard</button>`}
+      </div>
+    </div>
+  </div>`;
+}
+
+/* ================= VIEW: BID REVIEW ================= */
+function fmtBid(c){ return c==null ? '—' : money(c); }
+function renderBidTable(c){
+  const bids = c.entries.filter(e=>e.bid!=null);
+  const lowest = bids.length ? Math.min(...bids.map(e=>e.bid)) : null;
+  return `
+  <div class="p-plate" style="margin-bottom:12px;">
+    <div class="section-head">
+      <h2>${c.permitName} <span style="color:var(--p-text-2); font-weight:400;">· ${c.trade}</span></h2>
+      <span class="meta">${c.createdAt}${c.awarded?` · Awarded to ${c.awarded}`:''}</span>
+    </div>
+    <div class="tbl-wrap"><table class="p-table bid-table">
+      <thead><tr><th>Subcontractor</th><th style="text-align:right">Bid</th><th>Notes</th><th style="text-align:right">Action</th></tr></thead>
+      <tbody>
+        ${c.entries.map(e=>`<tr>
+          <td>${e.company}${c.awarded===e.company?' <span class="chip chip-success">Awarded</span>':''}</td>
+          <td class="${e.bid===lowest?'win':''}" style="text-align:right">${fmtBid(e.bid)}</td>
+          <td style="color:var(--p-text-2); max-width:340px;">${e.notes||'—'}</td>
+          <td style="text-align:right">${c.awarded ? '' : `<button class="p-btn p-btn-ghost p-btn-sm" onclick="awardBid('${c.permitId}','${e.company}')">Award</button>`}</td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>
+  </div>`;
+}
+function awardBid(permitId, company){
+  const c = BID_COMPARISONS.find(x=>x.permitId===permitId);
+  if (c) c.awarded = company;
+  toast(`Awarded to ${company} — stamped on the permit record`);
+  rerenderCurrent();
+}
+function renderBidReview(){
+  const awarded = BID_COMPARISONS.filter(c=>c.awarded);
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Permits','Bid Review'])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">Bid Review</h1><span class="ph-meta">Compare subcontractor bids across every active permit</span></div>
+    </div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Pick a permit from My Permits, then Bids tab, to start a new comparison (demo)')">${I.plus} New comparison</button></div>
+  </div></div>
+  <div class="page-body">
+    <div class="p-plate" style="margin-bottom:16px;">
+      <div class="section-head"><h2>${I.trophy.replace('width="24" height="24"','width="14" height="14"')} Awarded subcontractors</h2></div>
+      ${awarded.length===0 ? `<div class="empty" style="padding:24px;"><div class="t">No awards yet</div><div class="d">Award a bid below and it will appear here, stamped on the permit record.</div></div>` :
+        awarded.map(c=>`<div class="trophy-row"><span class="trophy-ico">${I.award}</span><div style="flex:1;min-width:0;"><div style="font-weight:500; font-size:13px;">${c.awarded}</div><div style="font-size:12px; color:var(--p-text-2);">${c.trade} · ${c.permitName}</div></div><span class="chip chip-success">Awarded</span></div>`).join('')}
+    </div>
+    ${BID_COMPARISONS.map(renderBidTable).join('')}
+  </div>`;
+}
+
+/* ================= VIEW: SUBCONTRACTORS & COMPLIANCE ================= */
+function renderSubcontractors(complianceFocus){
+  const needsAttention = SUBCONTRACTORS.filter(s=>['expired','expiring_soon','missing'].includes(s.coi) || s.dbpr!=='active' || !s.complete);
+  const expired = SUBCONTRACTORS.filter(s=>s.coi==='expired').length;
+
+  const complianceBanner = `
+    <div class="stat-grid">
+      <div class="stat-tile tone-warning"><div class="row"><span class="ico">${I.alert}</span><span class="lbl">Needs attention</span></div><div class="val">${needsAttention.length}</div><div class="ctx">COI, license, or profile issues</div></div>
+      <div class="stat-tile tone-danger"><div class="row"><span class="ico">${I.shield}</span><span class="lbl">Expired COIs</span></div><div class="val">${expired}</div><div class="ctx">Blocks new permit submittals</div></div>
+      <div class="stat-tile tone-success"><div class="row"><span class="ico">${I.check2}</span><span class="lbl">Fully verified</span></div><div class="val">${SUBCONTRACTORS.filter(s=>s.complete && s.coi==='active' && s.dbpr==='active').length}</div><div class="ctx">DBPR + COI current</div></div>
+      <div class="stat-tile tone-info"><div class="row"><span class="ico">${I.users}</span><span class="lbl">Total subs</span></div><div class="val">${SUBCONTRACTORS.length}</div><div class="ctx">On file</div></div>
+    </div>`;
+
+  const list = complianceFocus ? needsAttention : SUBCONTRACTORS;
+  const rows = list.map(s=>`
+    <tr>
+      <td><div class="tname">${s.company}</div>${s.qualifier?`<div class="taddr">${s.qualifier}</div>`:''}</td>
+      <td style="color:var(--p-text-2)">${s.trade}</td>
+      <td class="mono" style="color:var(--p-text-2)">${s.license}</td>
+      <td><span class="chip chip-${coiToneMap(s.coi)}">${coiLabelMap(s.coi)}</span>${s.coiExp?`<div class="taddr">exp ${s.coiExp}</div>`:''}</td>
+      <td>${s.complete ? '<span class="chip chip-success">Complete</span>' : `<span class="chip chip-warning">${(s.missing||[]).length||1} missing</span>`}</td>
+      <td><span class="chip chip-${dbprToneMap(s.dbpr)}">${dbprLabelMap(s.dbpr)}</span></td>
+      <td style="text-align:right">
+        <button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('DBPR verification refreshed for ${s.company} (demo)')">${I.shield} Verify</button>
+        <button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Intake link copied for ${s.company} (demo)')">${I.link2}</button>
+      </td>
+    </tr>`).join('') || `<tr><td colspan="7"><div class="empty"><div class="t">Nothing needs attention</div><div class="d">Every subcontractor on file is fully verified.</div></div></td></tr>`;
+
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Contacts', complianceFocus?'Compliance':'Subcontractors'])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">${complianceFocus?'Compliance':'Subcontractors'}</h1><span class="ph-meta">${SUBCONTRACTORS.length} on file</span></div>
+    </div>
+    <div class="ph-actions">
+      <button class="p-btn p-btn-ghost" onclick="toast('Intake link generated: cleard.app/sub-intake/8f2c1a (demo)')">${I.link2} Generate intake link</button>
+      <button class="p-btn p-btn-primary" onclick="toast('Add subcontractor form would open here (demo)')">${I.plus} Add subcontractor</button>
+    </div>
+  </div></div>
+  <div class="page-body">
+    ${complianceBanner}
+    <div class="p-plate">
+      <div class="tbl-wrap"><table class="p-table">
+        <thead><tr><th>Company</th><th>Trade</th><th>License #</th><th>COI</th><th>Docs</th><th>DBPR status</th><th style="text-align:right">Verify / Link</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+}
+
+/* ================= VIEW: CONTACTS (Inspectors / Municipalities / Homeowners / Insurance) ================= */
+function renderContactsType(type){
+  const labelMap = {inspector:'Inspectors', municipality:'Municipalities', homeowner:'Homeowners'};
+  const rows = (CONTACTS[type]||[]).map(c=>`
+    <tr><td><div class="tname">${c.name}</div><div class="taddr">${c.role}</div></td><td style="color:var(--p-text-2)">${c.org}</td><td style="color:var(--p-text-2)">${c.email}</td><td style="color:var(--p-text-2)">${c.phone}</td>
+    <td style="text-align:right"><button class="p-btn p-btn-ghost p-btn-sm" onclick="go('messages')">Message</button></td></tr>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Contacts',labelMap[type]])}</div><div class="ph-title-row"><h1 class="ph-title">${labelMap[type]}</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Add contact form (demo)')">${I.plus} Add contact</button></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Name</th><th>Organization</th><th>Email</th><th>Phone</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+function renderInsuranceCoi(){
+  const rows = SUBCONTRACTORS.map(s=>`
+    <tr><td><div class="tname">${s.company}</div><div class="taddr">${s.trade}</div></td><td><span class="chip chip-${coiToneMap(s.coi)}">${coiLabelMap(s.coi)}</span></td><td style="color:var(--p-text-2)">${s.coiExp||'—'}</td>
+    <td style="text-align:right"><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('COI request sent to ${s.company} (demo)')">Request COI</button></td></tr>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Contacts','Insurance & COI'])}</div><div class="ph-title-row"><h1 class="ph-title">Insurance &amp; COI</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('COI request form (demo)')">${I.plus} Request COI</button></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Subcontractor</th><th>Status</th><th>Expiration</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+
+/* ================= VIEW: INSPECTIONS ================= */
+function renderInspections(){
+  const toneFor = s => s==='passed' ? 'success' : s==='failed' ? 'danger' : 'info';
+  const labelFor = s => s==='passed' ? 'Passed' : s==='failed' ? 'Failed — reinspect' : 'Scheduled';
+  const rows = INSPECTIONS.map(i=>`
+    <tr>
+      <td><div class="tname">${i.project}</div></td>
+      <td>${i.type}</td>
+      <td style="color:var(--p-text-2)">${i.date}</td>
+      <td style="color:var(--p-text-2)">${i.inspector}</td>
+      <td><span class="chip chip-${toneFor(i.status)}">${labelFor(i.status)}</span></td>
+    </tr>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Permits','Inspections'])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">Inspections</h1><span class="ph-meta">${INSPECTIONS.length} on file</span></div>
+    </div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Inspection request sent (demo)')">${I.plus} Request inspection</button></div>
+  </div></div>
+  <div class="page-body">
+    <div class="p-plate">
+      <div class="tbl-wrap"><table class="p-table">
+        <thead><tr><th>Project</th><th>Inspection type</th><th>Date &amp; time</th><th>Jurisdiction / inspector</th><th>Status</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </div>
+  </div>`;
+}
+
+/* ================= VIEW: DOCUMENTS ================= */
+function renderDocuments(){
+  const rows = DOCUMENTS.map(d=>`
+    <div class="doc-row">
+      <span class="doc-ico">${I.file}</span>
+      <div style="flex:1;min-width:0;"><div class="doc-name">${d.name}</div><div class="doc-meta">${d.ctx} · ${d.size}</div></div>
+      <span class="chip chip-${d.status==='Approved'||d.status==='Current'||d.status==='Recorded' ? 'success' : d.status==='Action needed' ? 'danger' : 'neutral'}">${d.status}</span>
+      <button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Downloading ${d.name} (demo)')">${I.download} Download</button>
+    </div>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block">
+      <div class="ph-crumbs">${crumbsHtml(['Workspace','Documents'])}</div>
+      <div class="ph-title-row"><h1 class="ph-title">Documents</h1><span class="ph-meta">${DOCUMENTS.length} files</span></div>
+    </div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Upload dialog would open here (demo)')">${I.plus} Upload document</button></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate">${rows}</div></div>`;
+}
+
+/* ================= VIEW: BILLING ================= */
+function renderBilling(){
+  const outstanding = INVOICES.filter(i=>i.status!=='paid').reduce((s,i)=>s+i.items.reduce((a,x)=>a+x.amount,0),0);
+  const invRows = INVOICES.map(inv=>{
+    const total = inv.items.reduce((a,x)=>a+x.amount,0);
+    const toneFor = {paid:'success', pending:'info', overdue:'danger', refunded:'neutral'}[inv.status];
+    return `
+    <tr>
+      <td class="mono">${inv.no}</td>
+      <td>${inv.project}</td>
+      <td style="color:var(--p-text-2)">${inv.issued}</td>
+      <td><span class="chip chip-${toneFor}">${inv.status[0].toUpperCase()+inv.status.slice(1)}</span></td>
+      <td style="text-align:right">${money(total)}</td>
+      <td style="text-align:right"><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Downloading ${inv.no}.pdf (demo)')">${I.download}</button></td>
+    </tr>
+    <tr class="expand-row"><td colspan="6" style="padding:0 12px 10px;">
+      <div style="font-size:12px; color:var(--p-text-2); display:flex; flex-direction:column; gap:3px; padding-left:4px;">
+        ${inv.items.map(li=>`<div style="display:flex; justify-content:space-between; gap:12px;"><span><span class="mono" style="font-size:10px; text-transform:uppercase; letter-spacing:.06em; margin-right:8px; color:var(--p-text-3);">${li.type}</span>${li.desc}</span><span>${money(li.amount)}</span></div>`).join('')}
+      </div>
+    </td></tr>`;
+  }).join('');
+  const payRows = PAYMENTS.map(p=>`<tr><td>${p.date}</td><td style="color:var(--p-text-2)">${p.method}</td><td style="text-align:right">${money(p.amount)}</td></tr>`).join('');
+
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Documents','Billing'])}</div><div class="ph-title-row"><h1 class="ph-title">Billing &amp; Invoices</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-ghost" onclick="toast('Opening Stripe billing portal (demo)')">${I.externalLink} Manage in Stripe</button></div>
+  </div></div>
+  <div class="page-body">
+    <div class="field-row two" style="margin-bottom:14px;">
+      <div class="p-plate" style="padding:16px;">
+        <h2 style="font-size:12.5px; font-weight:600; margin:0 0 10px;">Active subscription</h2>
+        <div style="font-size:15px; font-weight:600;">${BILLING_ACCOUNT.planName}</div>
+        <div class="kv-grid" style="margin-top:10px; grid-template-columns:repeat(2,1fr);">
+          <div class="kv"><div class="l">Billing cycle</div><div class="v" style="text-transform:capitalize;">${BILLING_ACCOUNT.billingCycle}</div></div>
+          <div class="kv"><div class="l">Next charge date</div><div class="v">${BILLING_ACCOUNT.nextChargeDate}</div></div>
+          <div class="kv"><div class="l">Monthly platform fee</div><div class="v">${money(BILLING_ACCOUNT.monthlyFee)}</div></div>
+          <div class="kv"><div class="l">Outstanding balance</div><div class="v" style="color:${outstanding>0?'#F87171':'inherit'}; font-weight:${outstanding>0?700:400};">${money(outstanding)}</div></div>
+        </div>
+      </div>
+      <div class="p-plate" style="padding:16px;">
+        <h2 style="font-size:12.5px; font-weight:600; margin:0 0 10px;">Card on file</h2>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <span style="width:36px;height:36px;border-radius:8px; background:var(--p-tint); display:grid; place-items:center; color:var(--p-text-2);">${I.creditCard}</span>
+          <div>
+            <div style="font-size:13px;">•••• •••• •••• ${BILLING_ACCOUNT.cardLast4}</div>
+            <div style="font-size:11px; color:var(--p-text-2);">${BILLING_ACCOUNT.cardBrand} · Expires ${BILLING_ACCOUNT.cardExp}</div>
+          </div>
+        </div>
+        <button class="p-btn p-btn-ghost" style="margin-top:12px;" onclick="toast('Opening secure card update (demo)')">Update card</button>
+        <p style="margin-top:10px; font-size:11px; color:var(--p-text-2);">Managed securely via Stripe. See Payment Authorization under Documents.</p>
+      </div>
+    </div>
+
+    <div class="p-plate" style="margin-bottom:14px;">
+      <div class="section-head"><h2>Project invoices</h2></div>
+      <div class="tbl-wrap"><table class="p-table"><thead><tr><th>Invoice</th><th>Project</th><th>Issued</th><th>Status</th><th style="text-align:right">Total</th><th style="text-align:right">Download</th></tr></thead><tbody>${invRows}</tbody></table></div>
+    </div>
+
+    <div class="p-plate">
+      <div class="section-head"><h2>Payment history</h2></div>
+      <div class="tbl-wrap"><table class="p-table"><thead><tr><th>Date</th><th>Method</th><th style="text-align:right">Amount</th></tr></thead><tbody>${payRows}</tbody></table></div>
+    </div>
+  </div>`;
+}
+
+/* ================= VIEW: FINANCIALS (Savings / Permit Fees / Reports) ================= */
+function renderSavings(){
+  const totalFees = PERMITS.reduce((s,p)=>s+p.serviceFee,0);
+  const traditionalEst = Math.round(totalFees * 3.1);
+  const saved = traditionalEst - totalFees;
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Financials','Savings'])}</div><div class="ph-title-row"><h1 class="ph-title">Savings</h1></div></div>
+  </div></div>
+  <div class="page-body">
+    <div class="stat-grid">
+      <div class="stat-tile tone-success"><div class="row"><span class="ico">${I.dollar}</span><span class="lbl">Estimated savings</span></div><div class="val">${money(saved)}</div><div class="ctx">vs. traditional expediting fees</div></div>
+      <div class="stat-tile tone-info"><div class="row"><span class="ico">${I.folder}</span><span class="lbl">Cleard fees paid</span></div><div class="val">${money(totalFees)}</div><div class="ctx">Across ${PERMITS.length} permits</div></div>
+      <div class="stat-tile tone-purple"><div class="row"><span class="ico">${I.activity}</span><span class="lbl">Avg. days to issue</span></div><div class="val">21</div><div class="ctx">vs. county average of 38</div></div>
+      <div class="stat-tile tone-warning"><div class="row"><span class="ico">${I.clipboard}</span><span class="lbl">Corrections avoided</span></div><div class="val">14</div><div class="ctx">Caught in pre-check</div></div>
+    </div>
+    <div class="p-plate"><div class="empty" style="padding:32px;">${I.dollar.replace('width="24" height="24"','class="ic"')}<div class="t">Savings trend</div><div class="d">A month-by-month savings chart compared to hiring a traditional permit expediter would render here.</div></div></div>
+  </div>`;
+}
+function renderPermitFees(){
+  const rows = PERMITS.map(p=>`<tr><td class="mono" style="color:var(--p-text-2)">${p.permit_no}</td><td>${p.name}</td><td style="text-align:right">${money(p.value)}</td><td style="text-align:right">${(p.value>=1000000?0.5:1).toFixed(1)}%</td><td style="text-align:right">${money(p.serviceFee)}</td></tr>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Financials','Permit Fees'])}</div><div class="ph-title-row"><h1 class="ph-title">Permit Fees</h1></div></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Permit #</th><th>Project</th><th style="text-align:right">Construction value</th><th style="text-align:right">Fee rate</th><th style="text-align:right">Cleard fee</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+function renderReports(){
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Financials','Reports'])}</div><div class="ph-title-row"><h1 class="ph-title">Reports</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Generating report (demo)')">${I.download} Export</button></div>
+  </div></div>
+  <div class="page-body">
+    <div class="p-plate">
+      ${['Permit portfolio summary — Q2 2026','Service fee breakdown by county','Subcontractor compliance snapshot','Inspection pass/fail history'].map(r=>`
+      <div class="doc-row"><span class="doc-ico">${I.clipboard}</span><div style="flex:1;min-width:0;"><div class="doc-name">${r}</div><div class="doc-meta">Generated on demand</div></div><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Generating: ${r} (demo)')">Generate</button></div>`).join('')}
+    </div>
+  </div>`;
+}
+
+/* ================= VIEW: LIEN RIGHTS ================= */
+function renderLienDocuments(){
+  const rows = LIEN_DOCS.map(d=>`<tr><td>${d.project}</td><td>${d.doc}</td><td><span class="chip chip-${d.status==='Recorded'?'success':d.status==='Sent'?'info':'warning'}">${d.status}</span></td><td style="color:var(--p-text-2)">${d.date}</td></tr>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Lien Rights','Documents'])}</div><div class="ph-title-row"><h1 class="ph-title">Lien Rights — Documents</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('New Notice of Commencement (demo)')">${I.plus} New NOC</button></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Project</th><th>Document</th><th>Status</th><th>Date</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+function renderLienDeadlines(){
+  const rows = LIEN_DEADLINES.slice().sort((a,b)=>a.daysLeft-b.daysLeft).map(d=>`<tr><td>${d.project}</td><td>${d.deadline}</td><td style="color:var(--p-text-2)">${d.due}</td><td><span class="chip chip-${d.daysLeft<=7?'danger':d.daysLeft<=21?'warning':'neutral'}">${d.daysLeft} days</span></td></tr>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Lien Rights','Deadlines'])}</div><div class="ph-title-row"><h1 class="ph-title">Lien Rights — Deadlines</h1></div></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Project</th><th>Deadline</th><th>Due</th><th>Countdown</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+function renderLienERecording(){
+  const rows = LIEN_ERECORDING.map(d=>`<tr><td>${d.project}</td><td>${d.doc}</td><td style="color:var(--p-text-2)">${d.county}</td><td><span class="chip chip-${d.status==='Recorded'?'success':'warning'}">${d.status}</span></td><td class="mono" style="color:var(--p-text-2)">${d.clerkNo}</td></tr>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Lien Rights','E-Recording'])}</div><div class="ph-title-row"><h1 class="ph-title">Lien Rights — E-Recording</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Submitting for e-recording (demo)')">${I.send} Submit for e-recording</button></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Project</th><th>Document</th><th>County</th><th>Status</th><th>Clerk #</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+function renderLienSettings(){
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Lien Rights','Settings'])}</div><div class="ph-title-row"><h1 class="ph-title">Lien Rights — Settings</h1></div></div>
+  </div></div>
+  <div class="page-body">
+    <div class="p-plate" style="padding:16px; max-width:560px;">
+      <div class="field"><label>Default lien agent</label><input value="Cleard Lien Services" /></div>
+      <div class="field"><label>Auto-file Notice of Commencement on permit submittal</label>
+        <div class="yn-btn"><button class="active">Yes</button><button>No</button></div>
+      </div>
+      <div class="field"><label>Deadline reminder lead time</label><input value="14 days before due" /></div>
+      <button class="p-btn p-btn-primary" onclick="toast('Preferences saved (demo)')">Save preferences</button>
+    </div>
+  </div>`;
+}
+
+/* ================= VIEW: MESSAGES ================= */
+let currentThreadId = THREADS[0].id;
+function openThread(id){ currentThreadId = id; rerenderCurrent(); }
+function renderMessagesInbox(){
+  const list = THREADS.map(t=>`
+    <div class="msg-thread ${t.id===currentThreadId?'active':''}" onclick="openThread('${t.id}')">
+      <div class="av">${t.who.split(' ').map(w=>w[0]).slice(0,2).join('')}</div>
+      <div style="flex:1;min-width:0;">
+        <div style="display:flex; align-items:center; gap:6px;"><span class="tt">${t.who}</span>${t.unread?'<span class="chip chip-info" style="height:14px;padding:0 5px;">new</span>':''}</div>
+        <div class="sub">${t.sub}</div>
+      </div>
+      <span class="tm">${t.time}</span>
+    </div>`).join('');
+  const thread = THREADS.find(t=>t.id===currentThreadId);
+  const bubbles = thread.msgs.map(m=>`<div class="bubble ${m.who==='us'?'us':'them'}">${m.text}<div class="tm2">${m.t}</div></div>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Messages','Inbox'])}</div><div class="ph-title-row"><h1 class="ph-title">Messages</h1></div></div>
+  </div></div>
+  <div class="page-body">
+    <div class="msg-layout">
+      <div class="msg-list">${list}</div>
+      <div class="msg-panel">
+        <div class="msg-panel-head">${thread.who}</div>
+        <div class="msg-panel-body">${bubbles}</div>
+        <div class="msg-panel-foot"><input placeholder="Write a message to the Cleard desk…" onkeydown="if(event.key==='Enter'){toast('Message sent (demo)'); this.value='';}"/><button class="p-btn p-btn-primary" onclick="toast('Message sent (demo)')">${I.send}</button></div>
+      </div>
+    </div>
+  </div>`;
+}
+function renderVictoriaAlerts(){
+  const rows = VICTORIA_ALERTS.map(a=>`<div class="needs-row"><span class="chip chip-${a.tone}" style="width:6px;height:6px;padding:0;border-radius:999px;"></span><div style="flex:1;min-width:0;"><div style="font-size:13px; font-weight:500;">${a.t}</div><div style="font-size:12px; color:var(--p-text-2); margin-top:1px;">${a.d}</div></div><span style="font-size:11px; color:var(--p-text-3); white-space:nowrap;">${a.at}</span></div>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Messages','Victoria Alerts'])}</div><div class="ph-title-row"><h1 class="ph-title">Victoria Alerts</h1><span class="ph-meta">AI-surfaced items needing your attention</span></div></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate">${rows}</div></div>`;
+}
+
+/* ================= VIEW: RESOURCES ================= */
+function renderBlog(){
+  const rows = BLOG_POSTS.map(b=>`<div class="doc-row"><span class="doc-ico">${I.book}</span><div style="flex:1;min-width:0;"><div class="doc-name">${b.title}</div><div class="doc-meta">${b.tag} · ${b.date}</div></div><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Opening article (demo)')">Read</button></div>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Resources','Blog'])}</div><div class="ph-title-row"><h1 class="ph-title">Blog</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate">${rows}</div></div>`;
+}
+function renderFeatureRequests(){
+  const rows = FEATURE_REQUESTS.map(f=>`<div class="doc-row"><span class="doc-ico" style="flex-direction:column; font-size:11px; font-weight:700;">${f.votes}</span><div style="flex:1;min-width:0;"><div class="doc-name">${f.title}</div></div><span class="chip chip-${f.status==='Shipped'?'success':f.status==='In progress'?'info':'neutral'}">${f.status}</span><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Upvoted (demo)')">${I.arrowUp} Upvote</button></div>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Resources','Feature Requests'])}</div><div class="ph-title-row"><h1 class="ph-title">Feature Requests</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Feature request form (demo)')">${I.plus} Submit request</button></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate">${rows}</div></div>`;
+}
+function renderMarketplace(){
+  const rows = MARKETPLACE_SUBS.map(m=>`<div class="doc-row"><span class="doc-ico">${I.users}</span><div style="flex:1;min-width:0;"><div class="doc-name">${m.company}</div><div class="doc-meta">${m.trade} · ${m.area} · ★ ${m.rating}</div></div><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Contact request sent to ${m.company} (demo)')">Contact</button></div>`).join('');
+  return `
+  <div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Resources','Marketplace'])}</div><div class="ph-title-row"><h1 class="ph-title">Marketplace</h1><span class="ph-meta">Vetted subcontractors available in your area</span></div></div></div></div>
+  <div class="page-body"><div class="p-plate">${rows}</div></div>`;
+}
+
+/* ================= SIMPLE PLACEHOLDER-BUT-REAL VIEWS ================= */
+function renderGuides(){
+  const guides = ['Pool / Spa — New Construction','Hardscape & Paver Decks','Outdoor Kitchens & Fire Features','Re-roof in HVHZ counties','Retaining Walls & Site Work'];
+  const rows = guides.map(g=>`<div class="doc-row"><span class="doc-ico">${I.book}</span><div style="flex:1;min-width:0;"><div class="doc-name">${g}</div><div class="doc-meta">Checklist, code citations, and common corrections</div></div><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Opening guide (demo)')">Open</button></div>`).join('');
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Permits','Project Guides'])}</div><div class="ph-title-row"><h1 class="ph-title">Project Guides</h1></div></div></div></div><div class="page-body"><div class="p-plate">${rows}</div></div>`;
+}
+function renderHoa(){
+  const rows = [
+    {project:'Reyes Family Outdoor Living', hoa:'Bayshore Cove HOA', status:'Submitted, awaiting decision'},
+    {project:'The Preserve at Jupiter — Lot 14', hoa:'The Preserve HOA', status:'Approved'},
+  ];
+  const body = rows.map(r=>`<tr><td>${r.project}</td><td>${r.hoa}</td><td><span class="chip chip-${r.status==='Approved'?'success':'warning'}">${r.status}</span></td></tr>`).join('');
+  return `<div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Permits','HOA Submittals'])}</div><div class="ph-title-row"><h1 class="ph-title">HOA Submittals</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('New HOA submittal (demo)')">${I.plus} New submittal</button></div>
+  </div></div><div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Project</th><th>HOA</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div></div></div>`;
+}
+function renderUtilityLocates(){
+  const rows = [
+    {project:'Windward Cove — Spec Home 3', ticket:'FL-2026-889231', status:'Cleared', date:'Jun 10, 2026'},
+    {project:'The Preserve at Jupiter — Lot 14', ticket:'FL-2026-889904', status:'Pending', date:'Jun 16, 2026'},
+  ];
+  const body = rows.map(r=>`<tr><td>${r.project}</td><td class="mono" style="color:var(--p-text-2)">${r.ticket}</td><td><span class="chip chip-${r.status==='Cleared'?'success':'info'}">${r.status}</span></td><td style="color:var(--p-text-2)">${r.date}</td></tr>`).join('');
+  return `<div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Permits','Utility Locates'])}</div><div class="ph-title-row"><h1 class="ph-title">Utility Locates</h1></div></div>
+    <div class="ph-actions"><button class="p-btn p-btn-primary" onclick="toast('Sunshine 811 ticket requested (demo)')">${I.plus} Request locate</button></div>
+  </div></div><div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Project</th><th>Ticket #</th><th>Status</th><th>Date</th></tr></thead><tbody>${body}</tbody></table></div></div></div>`;
+}
+function renderPaymentAuth(){
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Documents','Payment Authorization'])}</div><div class="ph-title-row"><h1 class="ph-title">Payment Authorization</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate" style="padding:16px; max-width:560px;">
+    <p style="font-size:12.5px; color:var(--p-text-2); margin-top:0;">Authorize Cleard to charge your card on file for service fees as permits reach Cleared for Takeoff.</p>
+    <div class="field"><label>Cardholder name</label><input value="Marcus Reyes"/></div>
+    <div class="field"><label>Card on file</label><input value="Visa •••• 4417" disabled/></div>
+    <button class="p-btn p-btn-primary" onclick="toast('Authorization confirmed (demo)')">${I.check2} Confirm authorization</button>
+  </div></div>`;
+}
+function renderDepartments(){
+  const rows = CONTACTS.municipality.map(c=>`<tr><td>${c.name}</td><td style="color:var(--p-text-2)">${c.org}</td><td style="color:var(--p-text-2)">${c.email}</td><td style="color:var(--p-text-2)">${c.phone}</td></tr>`).join('');
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Documents','Departments'])}</div><div class="ph-title-row"><h1 class="ph-title">Building Departments</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Department</th><th>County</th><th>Email</th><th>Phone</th></tr></thead><tbody>${rows}</tbody></table></div></div></div>`;
+}
+function renderPortalLogins(){
+  const rows = [
+    {dept:'Miami-Dade County ePlan', user:'cornerstone.homes', status:'Active'},
+    {dept:'Palm Beach County Citizen Access', user:'cornerstone_pb', status:'Active'},
+    {dept:'Broward County ePermits', user:'cornerstone.bc', status:'Password reset needed'},
+  ];
+  const body = rows.map(r=>`<tr><td>${r.dept}</td><td class="mono" style="color:var(--p-text-2)">${r.user}</td><td><span class="chip chip-${r.status==='Active'?'success':'warning'}">${r.status}</span></td></tr>`).join('');
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Documents','Portal Logins'])}</div><div class="ph-title-row"><h1 class="ph-title">Building Department Portal Logins</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Department portal</th><th>Username</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div></div></div>`;
+}
+function renderLegal(){
+  const docs = ['Master Services Agreement','Limited Power of Attorney (template)','W-9','Certificate of Good Standing'];
+  const rows = docs.map(d=>`<div class="doc-row"><span class="doc-ico">${I.file}</span><div style="flex:1;min-width:0;"><div class="doc-name">${d}</div></div><button class="p-btn p-btn-ghost p-btn-sm" onclick="toast('Downloading ${d} (demo)')">${I.download}</button></div>`).join('');
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Documents','Legal'])}</div><div class="ph-title-row"><h1 class="ph-title">Legal Document Library</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate">${rows}</div></div>`;
+}
+function renderNotaryQueue(){
+  const rows = [
+    {doc:'LPOA — Harlow Estate', signer:'Grant Harlow', status:'Awaiting notary'},
+    {doc:'NOC — Vasquez Residence', signer:'Elena Vasquez', status:'Notarized'},
+  ];
+  const body = rows.map(r=>`<tr><td>${r.doc}</td><td>${r.signer}</td><td><span class="chip chip-${r.status==='Notarized'?'success':'warning'}">${r.status}</span></td></tr>`).join('');
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Documents','Notary Queue'])}</div><div class="ph-title-row"><h1 class="ph-title">Notary Queue</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate"><div class="tbl-wrap"><table class="p-table"><thead><tr><th>Document</th><th>Signer</th><th>Status</th></tr></thead><tbody>${body}</tbody></table></div></div></div>`;
+}
+function placeholder(title, desc, crumbs, icon){
+  return `
+  <div class="page-header"><div class="page-header-in">
+    <div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(crumbs)}</div><div class="ph-title-row"><h1 class="ph-title">${title}</h1></div></div>
+  </div></div>
+  <div class="page-body"><div class="p-plate"><div class="empty">${icon.replace('width="24" height="24"','class="ic"')}<div class="t">${title}</div><div class="d">${desc}</div></div></div></div>`;
+}
+function renderSettingsProfile(){
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Settings','Profile'])}</div><div class="ph-title-row"><h1 class="ph-title">Profile &amp; Notifications</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate" style="padding:16px; max-width:560px;">
+    <div class="field-row two">
+      <div class="field"><label>Full name</label><input value="Marcus Reyes"/></div>
+      <div class="field"><label>Email</label><input value="marcus@cornerstonebuilders.com"/></div>
+    </div>
+    <div class="field"><label>Notify me by email when…</label><div class="hint" style="margin-top:0;">Permit status changes, corrections are posted, or an inspection is scheduled.</div></div>
+    <button class="p-btn p-btn-primary" onclick="toast('Preferences saved (demo)')">Save changes</button>
+  </div></div>`;
+}
+function renderSettingsCompany(){
+  return `<div class="page-header"><div class="page-header-in"><div class="ph-title-block"><div class="ph-crumbs">${crumbsHtml(['Workspace','Settings','Company Profile'])}</div><div class="ph-title-row"><h1 class="ph-title">Company Profile</h1></div></div></div></div>
+  <div class="page-body"><div class="p-plate" style="padding:16px; max-width:640px;">
+    <div class="field-row two">
+      <div class="field"><label>Company name</label><input value="Cornerstone Custom Homes"/></div>
+      <div class="field"><label>License number</label><input value="CGC1518204"/></div>
+      <div class="field"><label>Company address</label><input value="4100 Federal Hwy, Fort Lauderdale, FL"/></div>
+      <div class="field"><label>License renews</label><input value="Jul 28, 2026" disabled/></div>
+    </div>
+    <button class="p-btn p-btn-primary" onclick="toast('Company profile saved (demo)')">Save changes</button>
+  </div></div>`;
+}
+
+/* ================= ROUTER TABLE ================= */
+const TAB_VIEWS = {
+  permits: renderPermitsList,
+  guides: renderGuides,
+  inspections: renderInspections,
+  hoa: renderHoa,
+  'bid-review': renderBidReview,
+  'utility-locates': renderUtilityLocates,
+  'lien-documents': renderLienDocuments,
+  'lien-deadlines': renderLienDeadlines,
+  'lien-erecording': renderLienERecording,
+  'lien-settings': renderLienSettings,
+  subcontractors: ()=>renderSubcontractors(false),
+  inspectors: ()=>renderContactsType('inspector'),
+  municipalities: ()=>renderContactsType('municipality'),
+  homeowners: ()=>renderContactsType('homeowner'),
+  compliance: ()=>renderSubcontractors(true),
+  'insurance-coi': renderInsuranceCoi,
+  'all-documents': renderDocuments,
+  'payment-auth': renderPaymentAuth,
+  billing: renderBilling,
+  departments: renderDepartments,
+  'portal-logins': renderPortalLogins,
+  legal: renderLegal,
+  'notary-queue': renderNotaryQueue,
+  savings: renderSavings,
+  'permit-fees': renderPermitFees,
+  reports: renderReports,
+  inbox: renderMessagesInbox,
+  alerts: renderVictoriaAlerts,
+  blog: renderBlog,
+  'feature-requests': renderFeatureRequests,
+  marketplace: renderMarketplace,
+  profile: renderSettingsProfile,
+  company: renderSettingsCompany,
+};
+function rerenderCurrent(){
+  let html;
+  if (currentSection === 'dashboard') html = renderDashboard();
+  else if (currentSection === 'permit-detail') html = renderPermitDetail();
+  else if (currentSection === 'new-permit') html = renderNewPermitWizard();
+  else if (currentSection === 'calendar') html = placeholder('Calendar','Inspections, submittal deadlines, and county milestones across every active project.',['Workspace','Calendar'],I.calendar);
+  else if (currentSection === 'bookmarks') html = placeholder('Bookmarks','Pages you\'ve pinned for quick access appear here.',['Workspace','Bookmarks'],I.bookmark);
+  else if (TAB_VIEWS[currentTab]) html = TAB_VIEWS[currentTab]();
+  else html = placeholder(currentSection, 'This section is under construction in the demo.', ['Workspace', currentSection], I.folder);
+  document.getElementById('viewsRoot').innerHTML = html;
+}
+
+/* ================= CHROME BEHAVIOR ================= */
+function toggleCollapse(){
+  document.getElementById('sidebar').classList.toggle('collapsed');
+  document.getElementById('mainWrap').classList.toggle('collapsed');
+  updateCollapseLabel();
+}
+function updateCollapseLabel(){
+  const collapsed = document.getElementById('sidebar').classList.contains('collapsed');
+  document.getElementById('collapseBtn').innerHTML = collapsed ? I.chevronR : (I.chevronLeft + '<span>Collapse navigation</span>');
+}
+function toggleTheme(){
+  document.documentElement.classList.toggle('light');
+  const light = document.documentElement.classList.contains('light');
+  document.getElementById('themeBtn').innerHTML = light ? I.moon : I.sun;
+}
+function toggleDropdown(e){
+  e.stopPropagation();
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+document.addEventListener('click', ()=>document.getElementById('userDropdown').classList.remove('open'));
+function openMobileNav(){ document.getElementById('sidebar').classList.add('mobile-open'); document.getElementById('backdrop').classList.add('show'); }
+function closeMobileNav(){ document.getElementById('sidebar').classList.remove('mobile-open'); document.getElementById('backdrop').classList.remove('show'); }
+
+/* init */
+document.getElementById('themeBtn').innerHTML = I.sun;
+go('dashboard');
+</script>
+</body>
+</html>
