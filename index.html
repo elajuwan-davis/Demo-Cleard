@@ -566,6 +566,18 @@ table.p-table tbody tr.expand-row td{background:var(--p-card-2);}
 .tour-tip .tt-title{font-family:"Fraunces",serif; font-size:17px; font-weight:600; margin:8px 0 6px; color:var(--p-text);}
 .tour-tip .tt-text{font-size:12.5px; color:var(--p-text-2); line-height:1.5;}
 .tour-tip .tt-actions{display:flex; align-items:center; justify-content:space-between; margin-top:14px;}
+.tour-caption{
+  position:fixed; z-index:203; background:var(--rail-bg); color:var(--rail-fg);
+  padding:9px 16px 9px 14px; border-radius:999px; font-size:12.5px; font-weight:500;
+  box-shadow:0 14px 34px rgba(47,79,79,.4); display:none; align-items:center; gap:9px;
+  transition:top .25s ease, left .25s ease; max-width:340px;
+}
+.tour-caption.show{display:flex;}
+.tour-caption .dot{
+  width:8px;height:8px;border-radius:999px; background:var(--p-lavender); flex:0 0 auto;
+  animation:tourPulse 1s ease-in-out infinite;
+}
+@keyframes tourPulse{0%,100%{opacity:.35; transform:scale(.8);} 50%{opacity:1; transform:scale(1);}}
 .tour-launch{
   display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:10px;
   background:var(--p-lavender); color:var(--p-purple); border:1px solid rgba(75,59,122,.18);
@@ -707,6 +719,7 @@ table.p-table tbody tr.expand-row td{background:var(--p-card-2);}
 
 <div class="tour-blocker" id="tourBlocker" style="display:none;"></div>
 <div class="tour-highlight" id="tourHighlight"></div>
+<div class="tour-caption" id="tourCaption"><span class="dot"></span><span id="tourCaptionText"></span><button class="tt-close" style="color:inherit; opacity:.7;" onclick="skipTour()">✕</button></div>
 <div class="tour-tip" id="tourTip">
   <div class="tt-eyebrow"><span class="tt-count">Step 1 of 9</span><button class="tt-close" onclick="skipTour()">✕</button></div>
   <div class="tt-title">Title</div>
@@ -2357,7 +2370,7 @@ function rerenderCurrent(){
   else if (TAB_VIEWS[currentTab]) html = TAB_VIEWS[currentTab]();
   else html = placeholder(currentSection, 'This section is under construction in the demo.', ['Workspace', currentSection], I.folder);
   document.getElementById('viewsRoot').innerHTML = html;
-  if (tourActive) setTimeout(showTourStep, 120);
+  if (tourActive && !glancing) setTimeout(showTourStep, 120);
 }
 
 /* ================= CHROME BEHAVIOR ================= */
@@ -2458,266 +2471,326 @@ function closeMobileNav(){ document.getElementById('sidebar').classList.remove('
 /* ================= GUIDED TOUR ENGINE ================= */
 let tourActive = false;
 let tourIndex = 0;
+let glancing = false;
+function tourGlance(selector, title, text, delay){
+  return new Promise(resolve=>{
+    const maxWait = 3000;
+    const started = Date.now();
+    function tryFind(){
+      const el = document.querySelector(selector);
+      if (el) {
+        el.scrollIntoView({block:'center', behavior:'smooth'});
+        setTimeout(()=>{
+          const r = el.getBoundingClientRect();
+          const pad = 6;
+          const hl = document.getElementById('tourHighlight');
+          hl.style.top=(r.top-pad)+'px'; hl.style.left=(r.left-pad)+'px';
+          hl.style.width=(r.width+pad*2)+'px'; hl.style.height=(r.height+pad*2)+'px';
+          hl.style.display='block';
+          const cap = document.getElementById('tourCaption');
+          document.getElementById('tourCaptionText').textContent = title;
+          cap.classList.add('show');
+          const capW = cap.offsetWidth || 220, capH = cap.offsetHeight || 40;
+          let top = r.bottom + pad + 12;
+          if (top + capH > window.innerHeight - 10) top = Math.max(10, r.top - capH - 12);
+          let left = Math.min(Math.max(10, r.left), window.innerWidth - capW - 16);
+          cap.style.top = top+'px'; cap.style.left = left+'px';
+          setTimeout(resolve, delay);
+        }, 180);
+      } else if (Date.now() - started < maxWait) {
+        setTimeout(tryFind, 150);
+      } else {
+        setTimeout(resolve, delay);
+      }
+    }
+    tryFind();
+  });
+}
+function runPageChain(pages){
+  return pages.reduce((p, page) => p.then(()=>{
+    page.navFn();
+    return tourGlance('.page-body', page.caption, '', page.hold || 1500);
+  }), Promise.resolve());
+}
 const TOUR = [
-  /* ===== 1. New Permit ===== */
+  /* ===== 1. New Permit (fully automatic through subcontractor assignment) ===== */
   {
     selector:'#tourNewPermitBtn',
     title:'New Permit',
-    text:"Every project begins here. Click Next and we'll open the intake form together.",
-    onNext(next){ openNewPermitWizard(); setTimeout(next, 250); }
-  },
-  /* ===== 2. Populate entire Project Details ===== */
-  {
-    selector:'#np-project-name',
-    title:'Populate the project details',
-    text:"Let's fill this out together. First, a clear project name — it'll appear across your dashboard, permits list, and invoices.",
-    onNext(next){ np.projectName = 'Demo Residence — Pool & Spa'; rerenderCurrentNoTour(); setTimeout(next, 200); }
-  },
-  {
-    selector:'#np-address',
-    title:'Property address',
-    text:"We've dropped in a sample Florida address. Cleard only needs the street, city, and state.",
-    onNext(next){ np.address = '214 Ocean Blvd, Miami Beach, FL'; rerenderCurrentNoTour(); setTimeout(next, 200); }
-  },
-  {
-    selector:'#np-lookup-btn',
-    title:'Pull the property packet',
-    text:'Click Next and Cleard fetches jurisdiction, flood zone, wind speed, and parcel history automatically — no manual research.',
-    onNext(next){ npLookup(); setTimeout(next, 900); }
-  },
-  {
-    selector:'.dispatch-card',
-    title:'Property intelligence, instantly',
-    text:'Flood zone, design wind speed, HVHZ status, and prior permit history — pulled the moment you entered the address.',
-    onNext(next){ setTimeout(next, 100); }
-  },
-  {
-    selector:'.scope-grid',
-    title:'Scope of work & project value',
-    text:"We'll select Pool / Spa and set a project value — watch the Cleard service fee calculate live.",
-    onNext(next){ if(!np.scopes.includes('Pool / Spa')) npToggleScope('Pool / Spa'); if(!np.value) np.value='186500'; rerenderCurrentNoTour(); setTimeout(next, 200); }
-  },
-  /* ===== 3. Click Subs ===== */
-  {
-    selector:'.sub-row',
-    title:'Click Subs',
-    text:"Assign a subcontractor to each trade — company, license number, and contact. We'll fill in a sample pool subcontractor.",
+    text:"Click Next and watch Cleard build the entire permit intake automatically — property lookup, scope of work, and subcontractor assignment.",
     onNext(next){
-      if (np.subs['Pool / Spa']) {
-        np.subs['Pool / Spa'].company = 'Sunstate Pool Builders';
-        np.subs['Pool / Spa'].license = 'CPC1458821';
-        np.subs['Pool / Spa'].contact = 'M. Delgado';
-      }
-      rerenderCurrentNoTour();
-      setTimeout(next, 250);
+      glancing = true;
+      (async ()=>{
+        openNewPermitWizard();
+        await tourGlance('#np-project-name','Naming the project…', '', 500);
+        np.projectName = 'Demo Residence — Pool & Spa'; rerenderCurrentNoTour();
+        await tourGlance('#np-address','Entering the property address…', '', 550);
+        np.address = '214 Ocean Blvd, Miami Beach, FL'; rerenderCurrentNoTour();
+        await tourGlance('#np-lookup-btn','Pulling jurisdiction, flood zone, wind speed…', '', 500);
+        npLookup();
+        await tourGlance('.dispatch-card','Property intelligence, instantly', '', 1600);
+        npToggleScope('Pool / Spa'); np.value = '186500'; rerenderCurrentNoTour();
+        await tourGlance('.scope-grid','Scope selected, fee calculated live', '', 1100);
+        if (np.subs['Pool / Spa']) { np.subs['Pool / Spa'].company='Sunstate Pool Builders'; np.subs['Pool / Spa'].license='CPC1458821'; np.subs['Pool / Spa'].contact='M. Delgado'; }
+        rerenderCurrentNoTour();
+        await tourGlance('.sub-row','Subcontractor assigned automatically', '', 1300);
+        npGoStep(2); rerenderCurrentNoTour();
+        glancing = false;
+        next();
+      })();
     }
   },
-  {
-    selector:'#np-continue-btn',
-    title:'Continue to review',
-    text:'Once scope, value, and subs are set, move on to the final review step.',
-    onNext(next){ npGoStep(2); setTimeout(next, 250); }
-  },
-  /* ===== 4. Submit ===== */
+  /* ===== 2. Submit ===== */
   {
     selector:'#np-submit-btn',
     title:'Submit',
-    text:'This sends the intake straight to our permitting desk — no emails, no phone calls.',
-    onNext(next){ npSubmit(); setTimeout(next, 300); }
+    text:'Click Next — this sends the intake straight to the Cleard permitting desk. No emails, no phone calls.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        npSubmit();
+        await tourGlance('.tabs-row','Submitted — permit created', '', 1100);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  /* ===== 5. HOA Submittals ===== */
+  /* ===== 3. HOA Submittals (automatic) ===== */
   {
     selector:'.tabs-bar a[data-tab-key="hoa"]',
     title:'HOA Submittals',
-    text:"Some projects need HOA approval alongside the county permit. Let's file one together.",
-    onNext(next){ go('permits','hoa'); setTimeout(next, 250); }
+    text:'Some projects need HOA approval too. Click Next and watch Cleard file one automatically.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('permits','hoa');
+        await tourGlance('#hoa-new-btn','Starting a new submittal…', '', 500);
+        openHoaForm();
+        hoaForm.project = 'Harlow Estate — Deck & Outdoor Kitchen'; hoaForm.hoaName = 'Sunset Isle HOA'; hoaForm.contact = 'Sunset Isle Property Management';
+        rerenderCurrentNoTour();
+        await tourGlance('#hoa-submit-btn','Project, HOA name, and contact filled in…', '', 700);
+        submitHoaForm();
+        await tourGlance('.p-table','Sent to the HOA board', '', 1100);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  {
-    selector:'#hoa-new-btn',
-    title:'Start a new submittal',
-    text:'Click Next and a submittal form opens right here.',
-    onNext(next){ openHoaForm(); setTimeout(next, 250); }
-  },
-  {
-    selector:'#hoa-project',
-    title:'Pick the project',
-    text:"We'll link this submittal to Harlow Estate.",
-    onNext(next){ hoaForm.project = 'Harlow Estate — Deck & Outdoor Kitchen'; hoaForm.hoaName = 'Sunset Isle HOA'; hoaForm.contact = 'Sunset Isle Property Management'; rerenderCurrentNoTour(); setTimeout(next, 250); }
-  },
-  {
-    selector:'#hoa-submit-btn',
-    title:'Send to the HOA',
-    text:'One click sends the submittal package to the HOA board — it shows up in the table as Submitted immediately.',
-    onNext(next){ submitHoaForm(); setTimeout(next, 300); }
-  },
-  /* ===== 6. Utility Locates ===== */
+  /* ===== 4. Utility Locates (automatic) ===== */
   {
     selector:'.tabs-bar a[data-tab-key="utility-locates"]',
     title:'Utility Locates',
-    text:'Before anyone breaks ground, Cleard files the Sunshine 811 locate ticket for you.',
-    onNext(next){ go('permits','utility-locates'); setTimeout(next, 250); }
-  },
-  {
-    selector:'#util-request-btn',
-    title:'Request a locate',
-    text:"Let's request one for the Vasquez Residence.",
-    onNext(next){ openUtilForm(); setTimeout(next, 250); }
-  },
-  {
-    selector:'#util-submit-btn',
-    title:'Submit the ticket',
-    text:'Click Next and a real ticket number comes back instantly — no portal-hopping to Sunshine 811 required.',
+    text:'Before anyone breaks ground, Cleard files the Sunshine 811 locate ticket for you. Click Next to watch.',
     onNext(next){
-      utilForm.project = 'Vasquez Residence — Pool & Spa';
-      utilForm.address = '214 Ocean Blvd, Miami Beach, FL';
-      rerenderCurrentNoTour();
-      setTimeout(()=>{ submitUtilForm(); setTimeout(next, 300); }, 250);
+      glancing = true;
+      (async ()=>{
+        go('permits','utility-locates');
+        await tourGlance('#util-request-btn','Requesting a locate for the Vasquez Residence…', '', 500);
+        openUtilForm();
+        utilForm.project = 'Vasquez Residence — Pool & Spa'; utilForm.address = '214 Ocean Blvd, Miami Beach, FL';
+        rerenderCurrentNoTour();
+        await tourGlance('#util-submit-btn','Submitting the ticket…', '', 700);
+        submitUtilForm();
+        await tourGlance('.p-table','Ticket issued, instantly', '', 1100);
+        glancing = false;
+        next();
+      })();
     }
   },
-  /* ===== 7. Lien Rights ===== */
+  /* ===== 5. Lien Rights ===== */
   {
     selector:'.nav-item[data-key="lien"]',
     title:'Lien Rights',
-    text:'Cleard automatically manages your Notice of Commencement, lien deadlines, and e-recording for every project.',
-    onNext(next){ go('lien','lien-documents'); setTimeout(next, 250); }
+    text:'Cleard automatically manages your Notice of Commencement, lien deadlines, and e-recording. Click Next to see it.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('lien','lien-documents');
+        await tourGlance('.page-body','Documents — Notice of Commencement, tracked automatically', '', 1600);
+        goTab('lien-deadlines');
+        await tourGlance('.page-body','Deadlines — every lien deadline, with a live countdown', '', 1600);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  {
-    selector:'.tabs-bar a[data-tab-key="lien-deadlines"]',
-    title:'Never miss a lien deadline',
-    text:'Every lien-related deadline across your portfolio, with a live countdown — nothing slips through the cracks.',
-    onNext(next){ goTab('lien-deadlines'); setTimeout(next, 250); }
-  },
-  /* ===== 8. Docs ===== */
+  /* ===== 6. Docs ===== */
   {
     selector:'.nav-item[data-key="documents"]',
     title:'Docs',
-    text:'Every file tied to your projects — plans, letters, certificates — in one searchable library.',
-    onNext(next){ go('documents','all-documents'); setTimeout(next, 250); }
+    text:'Every file tied to your projects — plans, letters, certificates — in one searchable library. Click Next to see it.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('documents','all-documents');
+        await tourGlance('.page-body','All Documents — everything, in one library', '', 1500);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  /* ===== 9. Remote Notary ===== */
+  /* ===== 7. Remote Notary (automatic) ===== */
   {
     selector:'.tabs-bar a[data-tab-key="remote-notary"]',
     title:'Remote Notary',
-    text:'In-house remote online notarization — no scheduling with a third party, no driving anywhere.',
-    onNext(next){ goTab('remote-notary'); setTimeout(next, 250); }
-  },
-  {
-    selector:'#notary-request-btn',
-    title:'Request a notary session',
-    text:"Let's notarize the Harlow Estate Notice of Commencement live.",
-    onNext(next){ openNotaryForm(); setTimeout(next, 250); }
-  },
-  {
-    selector:'#notary-submit-btn',
-    title:'Start the session',
-    text:'Click Next — a live notary joins by video, verifies ID, and applies the e-seal in the same session. Watch the status flip to Notarized.',
+    text:'In-house remote online notarization — no third-party scheduling. Click Next and watch a document get notarized live.',
     onNext(next){
-      notaryForm.project = 'Harlow Estate — Deck & Outdoor Kitchen';
-      notaryForm.doc = 'Notice of Commencement';
-      rerenderCurrentNoTour();
-      setTimeout(()=>{ submitNotaryForm(); setTimeout(next, 1650); }, 250);
+      glancing = true;
+      (async ()=>{
+        goTab('remote-notary');
+        await tourGlance('#notary-request-btn','Requesting a session for Harlow Estate…', '', 500);
+        openNotaryForm();
+        notaryForm.project = 'Harlow Estate — Deck & Outdoor Kitchen'; notaryForm.doc = 'Notice of Commencement';
+        rerenderCurrentNoTour();
+        await tourGlance('#notary-submit-btn','Starting the session — video, ID check, e-seal…', '', 700);
+        submitNotaryForm();
+        await tourGlance('.page-body','Notarized, live — signed, sealed, attached', '', 1900);
+        glancing = false;
+        next();
+      })();
     }
   },
-  /* ===== 18. Bid Review (moved up, right after Remote Notary) ===== */
+  /* ===== 8. Bid Review (automatic — now its own click, not pre-loaded) ===== */
   {
     selector:'.nav-item[data-key="permits"]',
     title:'Bid Review',
-    text:"Next up — comparing and awarding subcontractor bids. Let's open it.",
-    onNext(next){ go('permits','bid-review'); setTimeout(next, 250); }
+    text:'Comparing and awarding subcontractor bids. Click Next and watch Cleard award the winner.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('permits','bid-review');
+        await tourGlance('.bid-table','Blue Water Pools of FL has the lower bid…', '', 1300);
+        awardBid('p3','Blue Water Pools of FL');
+        await tourGlance('.trophy-row','Awarded, instantly — stamped on the record', '', 1200);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  {
-    selector:'.bid-table',
-    title:'Compare bids side by side',
-    text:'The Preserve at Jupiter has two pool bids in — Blue Water Pools of FL is the lower one, highlighted in green.',
-    onNext(next){ setTimeout(next, 150); }
-  },
-  {
-    selector:'[data-award="p3|Blue Water Pools of FL"]',
-    title:'Award the winner',
-    text:'Click Next to award Blue Water Pools of FL — it gets stamped directly on the permit record.',
-    onNext(next){ awardBid('p3','Blue Water Pools of FL'); setTimeout(next, 300); }
-  },
-  /* ===== 10. Municipality ===== */
+  /* ===== 9. Municipality ===== */
   {
     selector:'.nav-item[data-key="contacts"]',
     title:'Municipality contacts',
-    text:'Building department contacts for every jurisdiction you build in — no more digging through county websites.',
-    onNext(next){ go('contacts','municipalities'); setTimeout(next, 250); }
+    text:'Building department contacts for every jurisdiction you build in. Click Next to see it.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('contacts','municipalities');
+        await tourGlance('.page-body','Municipality contacts — one directory', '', 1500);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  /* ===== 11. Compliance ===== */
+  /* ===== 10. Compliance ===== */
   {
     selector:'.tabs-bar a[data-tab-key="compliance"]',
     title:'Compliance',
-    text:'The subcontractor list, filtered to exactly what needs your attention — expired COIs, missing licenses, unverified DBPR status.',
-    onNext(next){ goTab('compliance'); setTimeout(next, 250); }
+    text:'The subcontractor list, filtered to exactly what needs your attention. Click Next to see it.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        goTab('compliance');
+        await tourGlance('.page-body','Compliance — expired COIs, missing licenses, flagged automatically', '', 1600);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  /* ===== 12. Building Departments ===== */
+  /* ===== 11. Building Departments ===== */
   {
     selector:'.nav-item[data-key="documents"]',
     title:'Building Departments',
-    text:'Every building department you submit to, with direct contacts on file.',
-    onNext(next){ go('documents','departments'); setTimeout(next, 250); }
+    text:'Every building department you submit to, with direct contacts on file. Click Next to see it.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('documents','departments');
+        await tourGlance('.page-body','Building Departments — direct contacts on file', '', 1500);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  /* ===== 13. Financials & Savings ===== */
+  /* ===== 12. Financials & Savings ===== */
   {
     selector:'.nav-item[data-key="financials"]',
     title:'Financials & Savings',
-    text:'See exactly how much permitting through Cleard is saving you versus a traditional expediter.',
-    onNext(next){ go('financials','savings'); setTimeout(next, 250); }
-  },
-  /* ===== 14. Victoria & Messages ===== */
-  {
-    selector:'#victoriaBubble',
-    title:'Meet Victoria',
-    text:'Your AI permitting assistant — always one click away, bottom-right, on every page. Click Next and ask her something real.',
-    onNext(next){ openVictoria(); setTimeout(next, 350); }
-  },
-  {
-    selector:'.victoria-suggestions button:first-child',
-    title:'Ask Victoria anything',
-    text:"Let's ask about the Vasquez pool permit and see what comes back.",
+    text:'See exactly how much permitting through Cleard is saving you versus a traditional expediter. Click Next to see it.',
     onNext(next){
-      victoriaAsk('What is the status of the Vasquez pool permit?').then(()=>{ setTimeout(next, 250); });
+      glancing = true;
+      (async ()=>{
+        go('financials','savings');
+        await tourGlance('.page-body','Financials & Savings — your numbers, at a glance', '', 1600);
+        glancing = false;
+        next();
+      })();
     }
   },
+  /* ===== 13. Victoria & Messages (automatic, slower pacing) ===== */
   {
-    selector:'.v-doc-chip',
-    title:'A real answer — with a document',
-    text:"Victoria doesn't just answer in text — she pulls the actual permit record and attaches it right in the chat.",
-    onNext(next){ closeVictoriaIfOpen(); go('messages','inbox'); setTimeout(next, 250); }
+    selector:'#victoriaBubble',
+    title:'Victoria & Messages',
+    text:'Your AI permitting assistant — one click away, bottom-right, on every page. Click Next and watch her answer a real question.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        openVictoria();
+        await tourGlance('.victoria-suggestions button:first-child','Asking about the Vasquez pool permit…', '', 1200);
+        await victoriaAsk('What is the status of the Vasquez pool permit?');
+        await tourGlance('.v-doc-chip','A real answer — with a document attached', '', 2400);
+        closeVictoriaIfOpen();
+        go('messages','inbox');
+        await tourGlance('.msg-layout','And when it needs a human — Messages', '', 2400);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  {
-    selector:'.msg-layout',
-    title:'Messages',
-    text:'And when something needs a human, it lives right here — threaded conversations with the Cleard permitting desk.',
-    onNext(next){ closeVictoriaIfOpen(); go('calendar'); setTimeout(next, 250); }
-  },
-  /* ===== 15. Calendar ===== */
+  /* ===== 14. Calendar ===== */
   {
     selector:'.nav-item[data-key="calendar"]',
     title:'Calendar',
-    text:'Every inspection, deadline, and bid due-date across your whole portfolio, color-coded by status, in one place.',
-    onNext(next){ closeVictoriaIfOpen(); go('resources','marketplace'); setTimeout(next, 250); }
+    text:'Every inspection, deadline, and bid due-date across your whole portfolio, color-coded by status. Click Next to see it.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('calendar');
+        await tourGlance('.page-body','Calendar — everything, color-coded', '', 1600);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  /* ===== 16. Marketplace ===== */
+  /* ===== 15. Marketplace ===== */
   {
-    selector:'.tabs-bar a[data-tab-key="marketplace"]',
+    selector:'.nav-item[data-key="resources"]',
     title:'Marketplace',
-    text:'Vetted subcontractors available in your area, ready to bid on your next project.',
-    onNext(next){ closeVictoriaIfOpen(); goTab('marketplace'); setTimeout(next, 250); }
+    text:'Vetted subcontractors available in your area, ready to bid on your next project. Click Next to see it.',
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('resources','marketplace');
+        await tourGlance('.page-body','Marketplace — vetted subs, ready to bid', '', 1600);
+        glancing = false;
+        next();
+      })();
+    }
   },
-  /* ===== 17. Company Profile ===== */
+  /* ===== 16. Company Profile ===== */
   {
     selector:'.nav-item[data-key="settings"]',
     title:'Company Profile',
-    text:'Your license number, company address, and renewal date, all on file with Cleard.',
-    onNext(next){ closeVictoriaIfOpen(); go('settings','company'); setTimeout(next, 250); }
-  },
-  {
-    selector:'.tabs-bar a[data-tab-key="company"]',
-    title:"You're all set",
-    text:"That's every major workflow in Cleard — from intake to award. Explore freely, or restart this tour anytime from the account menu.",
-    onNext(next){ endTour(); }
+    text:"Your license number, company address, and renewal date, all on file with Cleard. Click Next to see it — that's the full tour!",
+    onNext(next){
+      glancing = true;
+      (async ()=>{
+        go('settings','company');
+        await tourGlance('.page-body','Company Profile — license, qualifiers, insurance on file', '', 1600);
+        glancing = false;
+        endTour();
+      })();
+    }
   },
 ];
 function rerenderCurrentNoTour(){
@@ -2747,6 +2820,7 @@ function positionTour(el, step){
   hl.style.top = (r.top-pad)+'px'; hl.style.left=(r.left-pad)+'px';
   hl.style.width=(r.width+pad*2)+'px'; hl.style.height=(r.height+pad*2)+'px';
   hl.style.display='block';
+  document.getElementById('tourCaption').classList.remove('show');
 
   const tip = document.getElementById('tourTip');
   tip.querySelector('.tt-count').textContent = `Step ${tourIndex+1} of ${TOUR.length}`;
@@ -2767,6 +2841,7 @@ function tourNext(){
   if (tourBusy) return;
   tourBusy = true;
   document.getElementById('tourNextBtn').disabled = true;
+  document.getElementById('tourTip').style.display = 'none';
   const step = TOUR[tourIndex];
   const proceed = ()=>{
     tourBusy = false;
@@ -2779,8 +2854,10 @@ function tourNext(){
 function endTour(){
   tourActive = false;
   tourBusy = false;
+  glancing = false;
   document.getElementById('tourHighlight').style.display='none';
   document.getElementById('tourTip').style.display='none';
+  document.getElementById('tourCaption').classList.remove('show');
   document.getElementById('tourBlocker').style.display='none';
   toast('Tour complete — you are ready to go.');
 }
